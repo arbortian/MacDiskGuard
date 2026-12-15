@@ -1,0 +1,622 @@
+import AppKit
+import Foundation
+import Observation
+
+enum SidebarTab: String, CaseIterable, Identifiable {
+    case dashboard = "磁盘总览"
+    case cleaner = "专项清理"
+    case appStorage = "应用空间"
+    case offload = "外置盘迁移"
+    case growthRadar = "增长雷达"
+    case explorer = "空间透视"
+    case auditLog = "清理日志"
+
+    var id: String { rawValue }
+
+    var symbolName: String {
+        switch self {
+        case .dashboard: return "gauge.with.dots.needle.67percent"
+        case .cleaner: return "sparkles.rectangle.stack"
+        case .appStorage: return "square.grid.2x2.fill"
+        case .offload: return "externaldrive.badge.plus"
+        case .growthRadar: return "chart.line.uptrend.xyaxis"
+        case .explorer: return "folder.badge.questionmark"
+        case .auditLog: return "clock.arrow.circlepath"
+        }
+    }
+}
+
+@MainActor
+@Observable
+final class AppViewModel {
+    // 导航状态
+    var selectedTab: SidebarTab = .dashboard
+
+    // 磁盘概览与权限
+    var overview: DiskOverview = DiskUsageService.fetchOverview()
+    var hasFullDiskAccess: Bool = DiskUsageService.hasFullDiskAccess()
+
+    // 扫描状态与结果
+    var items: [CleanItem] = []
+    var isScanning: Bool = false
+    var scanProgress: Double = 0
+    var scanStatusText: String = "点击“开始扫描”分析系统数据与可清理空间"
+    var lastScanDate: Date?
+
+    // 清理状态
+    var isCleaning: Bool = false
+    var isDryRun: Bool = false
+    var lastCleanBanner: String?
+
+    // 增长雷达
+    var snapshots: [DiskSnapshot] = []
+    var isCapturingSnapshot: Bool = false
+    var selectedBaselineSnapshotID: UUID?
+
+    // 空间透视镜
+    var explorerPath: String = (("~/Library" as NSString).expandingTildeInPath)
+    var explorerNodes: [DirectoryNode] = []
+    var isExplorerLoading: Bool = false
+
+    // 审计日志
+    var auditLogs: [AuditLogEntry] = []
+
+    // 外置盘软链迁移
+    var offloadItems: [OffloadItem] = []
+    var isOffloadScanning: Bool = false
+    var isOffloadWorking: Bool = false
+    var offloadWorkingText: String = ""
+    var selectedExternalVolumePath: String = ""
+    var keepOffloadLocalBackup: Bool = true
+    var offloadBanner: (succeeded: Bool, message: String)?
+
+    // 应用空间透视
+    var appStorageRecords: [AppStorageRecord] = []
+    var isAppStorageScanning: Bool = false
+    var appStorageScanStatus: String = "点击“扫描应用”汇总每个 App 的真实总占用"
+    var isAppStorageWorking: Bool = false
+    var appStorageBanner: (succeeded: Bool, message: String)?
+
+    private let scanner = ScannerEngine()
+    private let executor = CleanerExecutor()
+    private let growthTracker = GrowthTracker()
+    private let offloadMigrator = OffloadMigrator()
+    private let appStorageScanner = AppStorageScanner()
+    private var refreshTimer: Timer?
+
+    init() {
+        Task {
+            await loadPersistedData()
+        }
+        startDiskRefreshTimer()
+    }
+
+    private func startDiskRefreshTimer() {
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshDiskOverview()
+            }
+        }
+    }
+
+    func refreshDiskOverview() {
+        overview = DiskUsageService.fetchOverview()
+        hasFullDiskAccess = DiskUsageService.hasFullDiskAccess()
+        if selectedExternalVolumePath.isEmpty || !overview.externalVolumes.contains(where: { $0.path == selectedExternalVolumePath }) {
+            // 优先选支持 POSIX 软链且可用空间最大的外置盘（如 APFS 格式外置硬盘）
+            let preferred = overview.externalVolumes.first(where: { $0.supportsPosixSymlinks })
+                ?? overview.externalVolumes.first
+            selectedExternalVolumePath = preferred?.path ?? ""
+        }
+    }
+
+    func loadPersistedData() async {
+        let loadedLogs = await executor.loadAuditLogs()
+        let loadedSnapshots = await growthTracker.loadSnapshots()
+        self.auditLogs = loadedLogs
+        self.snapshots = loadedSnapshots
+        if loadedSnapshots.count >= 2 {
+            self.selectedBaselineSnapshotID = loadedSnapshots[1].id
+        } else {
+            self.selectedBaselineSnapshotID = loadedSnapshots.first?.id
+        }
+    }
+
+    // MARK: - 统计计算
+    var totalScannedBytes: Int64 {
+        items.reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    var safeCleanableBytes: Int64 {
+        items.filter { $0.risk == .safe && $0.canClean }.reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    var selectedCleanableItems: [CleanItem] {
+        items.filter { $0.isSelected && $0.canClean }
+    }
+
+    var selectedCleanableBytes: Int64 {
+        selectedCleanableItems.reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    var totalFreedHistoryBytes: Int64 {
+        auditLogs.filter { !$0.isDryRun && $0.succeeded }.reduce(0) { $0 + $1.freedBytes }
+    }
+
+    func categoryTotalBytes(_ category: CleanCategory) -> Int64 {
+        items.filter { $0.category == category }.reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    // MARK: - 扫描
+    func startFullScan() async {
+        guard !isScanning else { return }
+        isScanning = true
+        scanProgress = 0
+        scanStatusText = "正在并发扫描缓存、Xcode、应用数据与系统资产..."
+        refreshDiskOverview()
+
+        let rules = RuleCatalog.allRules()
+        let runningApps = ScannerEngine.currentRunningAppNames()
+
+        let results = await scanner.scanRules(rules, runningApps: runningApps) { [weak self] done, total, label in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.scanProgress = total > 0 ? Double(done) / Double(total) : 1.0
+                self.scanStatusText = "已扫描 \(done)/\(total)：\(label)"
+            }
+        }
+
+        self.items = results
+        self.lastScanDate = Date()
+        self.isScanning = false
+        self.scanProgress = 1.0
+        self.scanStatusText = "扫描完成，发现 \(results.count) 项占用（合计 \(ByteFormatter.string(totalScannedBytes))）"
+
+        // 如果还没有任何增长快照，首次扫描完成后自动打一个基线快照
+        if snapshots.isEmpty {
+            await captureGrowthSnapshot()
+        }
+    }
+
+    // MARK: - 选择控制
+    func toggleSelection(for itemID: String) {
+        guard let idx = items.firstIndex(where: { $0.id == itemID }) else { return }
+        guard items[idx].canClean else { return }
+        items[idx].isSelected.toggle()
+    }
+
+    func selectSafeOnly() {
+        for idx in items.indices {
+            items[idx].isSelected = (items[idx].risk == .safe && items[idx].canClean && items[idx].runningAppNames.isEmpty)
+        }
+    }
+
+    func clearSelection() {
+        for idx in items.indices {
+            items[idx].isSelected = false
+        }
+    }
+
+    // MARK: - 执行清理
+    func executeSelectedClean() async {
+        let targets = selectedCleanableItems
+        guard !targets.isEmpty, !isCleaning else { return }
+
+        isCleaning = true
+        lastCleanBanner = nil
+        var freedTotal: Int64 = 0
+        var successCount = 0
+
+        for item in targets {
+            let log = await executor.clean(item: item, dryRun: isDryRun)
+            if log.succeeded {
+                freedTotal += log.freedBytes
+                successCount += 1
+            }
+        }
+
+        auditLogs = await executor.loadAuditLogs()
+        refreshDiskOverview()
+        isCleaning = false
+
+        if isDryRun {
+            lastCleanBanner = "演练完成：共模拟 \(successCount) 项，预计释放 \(ByteFormatter.string(freedTotal))（未改动任何文件）"
+        } else {
+            lastCleanBanner = "清理完成：成功处理 \(successCount)/\(targets.count) 项，释放 \(ByteFormatter.string(freedTotal))"
+            await startFullScan()
+        }
+    }
+
+    func clearAuditHistory() async {
+        await executor.clearAuditLogs()
+        auditLogs = []
+    }
+
+    // MARK: - 增长雷达
+    func captureGrowthSnapshot() async {
+        guard !isCapturingSnapshot else { return }
+        isCapturingSnapshot = true
+        refreshDiskOverview()
+
+        _ = await growthTracker.captureSnapshot(overview: overview)
+        snapshots = await growthTracker.loadSnapshots()
+        if snapshots.count >= 2 && selectedBaselineSnapshotID == nil {
+            selectedBaselineSnapshotID = snapshots[1].id
+        } else if snapshots.count == 1 {
+            selectedBaselineSnapshotID = snapshots[0].id
+        }
+        isCapturingSnapshot = false
+    }
+
+    var latestSnapshot: DiskSnapshot? {
+        snapshots.first
+    }
+
+    var baselineSnapshot: DiskSnapshot? {
+        if let id = selectedBaselineSnapshotID,
+           let match = snapshots.first(where: { $0.id == id }) {
+            return match
+        }
+        return snapshots.dropFirst().first ?? snapshots.first
+    }
+
+    var growthDiffs: [GrowthDiffItem] {
+        guard let latest = latestSnapshot, let baseline = baselineSnapshot, latest.id != baseline.id else {
+            return []
+        }
+        return GrowthTracker.computeDiff(baseline: baseline, current: latest)
+    }
+
+    // MARK: - 空间透视镜
+    func loadExplorerDirectory(_ path: String) async {
+        let expanded = (path as NSString).expandingTildeInPath
+        explorerPath = expanded
+        isExplorerLoading = true
+        let nodes = await scanner.scanDirectChildren(of: expanded)
+        explorerNodes = nodes
+        isExplorerLoading = false
+    }
+
+    func navigateExplorerUp() async {
+        let parent = (explorerPath as NSString).deletingLastPathComponent
+        guard !parent.isEmpty, parent != explorerPath else { return }
+        await loadExplorerDirectory(parent)
+    }
+
+    // MARK: - 外置盘迁移助手
+    var selectedExternalVolume: ExternalVolumeInfo? {
+        overview.externalVolumes.first(where: { $0.path == selectedExternalVolumePath })
+            ?? overview.externalVolumes.first
+    }
+
+    var totalLocalOffloadableBytes: Int64 {
+        offloadItems.reduce(0) { $0 + $1.localSizeBytes }
+    }
+
+    func refreshOffloadItems() async {
+        guard !isOffloadScanning else { return }
+        isOffloadScanning = true
+        refreshDiskOverview()
+        let runningApps = ScannerEngine.currentRunningAppNames()
+        offloadItems = await offloadMigrator.inspectAll(runningApps: runningApps)
+        isOffloadScanning = false
+    }
+
+    func addCustomOffloadDirectory() async {
+        let panel = NSOpenPanel()
+        panel.title = "选择要迁移到外置盘的大目录"
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.showsHiddenFiles = true
+
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let path = url.path
+
+        // 安全护栏：不允许迁移根目录、/System、/Users、主目录本身或外置盘目录
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let forbidden = ["/", "/System", "/Library", "/Applications", "/Users", home, "\(home)/Library"]
+        if forbidden.contains(path) || path.hasPrefix("/Volumes/") || path.hasPrefix("/System/") {
+            offloadBanner = (false, "安全拦截：禁止将系统根目录或外置盘目录加入迁移列表。")
+            return
+        }
+
+        _ = await offloadMigrator.addCustomCandidate(directoryPath: path)
+        await refreshOffloadItems()
+    }
+
+    func removeCustomOffloadItem(_ item: OffloadItem) async {
+        await offloadMigrator.removeCustomCandidate(id: item.id)
+        await refreshOffloadItems()
+    }
+
+    func migrateOffloadItem(_ item: OffloadItem) async {
+        guard let volume = selectedExternalVolume else {
+            offloadBanner = (false, "未检测到已挂载的外置硬盘，请先连接外置盘后重试。")
+            return
+        }
+        guard !isOffloadWorking else { return }
+
+        isOffloadWorking = true
+        offloadWorkingText = "准备迁移 \(item.title)..."
+        offloadBanner = nil
+
+        let keepBackup = keepOffloadLocalBackup
+        let result = await offloadMigrator.migrateToExternal(
+            item: item,
+            volume: volume,
+            keepLocalBackup: keepBackup
+        ) { [weak self] text in
+            Task { @MainActor [weak self] in
+                self?.offloadWorkingText = text
+            }
+        }
+
+        await executor.recordCustomLog(
+            title: "外置盘迁移：\(result.title)",
+            paths: [item.localPath],
+            freedBytes: result.freedBytes,
+            succeeded: result.succeeded,
+            message: result.message
+        )
+        auditLogs = await executor.loadAuditLogs()
+        offloadBanner = (result.succeeded, result.message)
+        isOffloadWorking = false
+        offloadWorkingText = ""
+        await refreshOffloadItems()
+    }
+
+    func deleteOffloadBackup(_ item: OffloadItem) async {
+        guard !isOffloadWorking else { return }
+        isOffloadWorking = true
+        offloadWorkingText = "正在删除本地旧备份释放空间..."
+
+        let result = await offloadMigrator.deleteLocalBackup(item: item)
+        await executor.recordCustomLog(
+            title: result.title,
+            paths: [item.backupPath ?? item.localPath],
+            freedBytes: result.freedBytes,
+            succeeded: result.succeeded,
+            message: result.message
+        )
+        auditLogs = await executor.loadAuditLogs()
+        offloadBanner = (result.succeeded, result.message)
+        isOffloadWorking = false
+        offloadWorkingText = ""
+        await refreshOffloadItems()
+    }
+
+    func rollbackOffloadItem(_ item: OffloadItem) async {
+        guard !isOffloadWorking else { return }
+        isOffloadWorking = true
+        offloadWorkingText = "正在使用本地备份秒级回滚..."
+
+        let result = await offloadMigrator.rollbackUsingBackup(item: item)
+        await executor.recordCustomLog(
+            title: result.title,
+            paths: [item.localPath],
+            freedBytes: 0,
+            succeeded: result.succeeded,
+            message: result.message
+        )
+        auditLogs = await executor.loadAuditLogs()
+        offloadBanner = (result.succeeded, result.message)
+        isOffloadWorking = false
+        offloadWorkingText = ""
+        await refreshOffloadItems()
+    }
+
+    func restoreOffloadItemToInternal(_ item: OffloadItem, removeExternalCopy: Bool) async {
+        guard !isOffloadWorking else { return }
+        isOffloadWorking = true
+        offloadWorkingText = "准备迁回内置盘..."
+        refreshDiskOverview()
+
+        let result = await offloadMigrator.restoreToInternal(
+            item: item,
+            internalAvailableBytes: overview.availableBytes,
+            removeExternalCopy: removeExternalCopy
+        ) { [weak self] text in
+            Task { @MainActor [weak self] in
+                self?.offloadWorkingText = text
+            }
+        }
+
+        await executor.recordCustomLog(
+            title: result.title,
+            paths: [item.localPath],
+            freedBytes: 0,
+            succeeded: result.succeeded,
+            message: result.message
+        )
+        auditLogs = await executor.loadAuditLogs()
+        offloadBanner = (result.succeeded, result.message)
+        isOffloadWorking = false
+        offloadWorkingText = ""
+        await refreshOffloadItems()
+    }
+
+    // MARK: - 应用空间透视与治理
+    var totalAppStorageBytes: Int64 {
+        appStorageRecords.reduce(0) { $0 + $1.totalBytes }
+    }
+
+    var orphanAppCount: Int {
+        appStorageRecords.filter { !$0.isInstalled }.count
+    }
+
+    func scanAppStorage() async {
+        guard !isAppStorageScanning else { return }
+        isAppStorageScanning = true
+        appStorageScanStatus = "正在扫描已安装应用与隐藏容器..."
+        refreshDiskOverview()
+
+        let runningApps = ScannerEngine.currentRunningAppNames()
+        let results = await appStorageScanner.scanAllApps(runningApps: runningApps) { [weak self] msg in
+            Task { @MainActor [weak self] in
+                self?.appStorageScanStatus = msg
+            }
+        }
+
+        appStorageRecords = results
+        isAppStorageScanning = false
+        appStorageScanStatus = "已汇总 \(results.count) 个应用（含 \(orphanAppCount) 个已卸载残留），合计 \(ByteFormatter.string(totalAppStorageBytes))"
+    }
+
+    /// 安全清理单个 App 的纯缓存/日志（默认移入废纸篓，不碰聊天记录与配置）
+    func cleanAppSafeCaches(_ app: AppStorageRecord) async {
+        let targets = app.safeCacheComponents
+        guard !targets.isEmpty, !isAppStorageWorking else { return }
+        await trashAppComponents(
+            title: "应用缓存清理：\(app.name)",
+            components: targets
+        )
+    }
+
+    /// 清理已卸载孤儿 App 的残留数据（默认移入废纸篓可恢复）
+    func cleanOrphanAppResidue(_ app: AppStorageRecord) async {
+        guard !app.isInstalled, !isAppStorageWorking else { return }
+        let targets = app.orphanCleanableComponents
+        guard !targets.isEmpty else { return }
+        await trashAppComponents(
+            title: "清理已卸载残留：\(app.name)",
+            components: targets
+        )
+    }
+
+    /// 清理单个安全缓存组件
+    func cleanSingleAppComponent(appName: String, component: AppDataComponent) async {
+        guard component.isSafeCache, !isAppStorageWorking else { return }
+        await trashAppComponents(
+            title: "\(appName) · \(component.label)",
+            components: [component]
+        )
+    }
+
+    private func trashAppComponents(title: String, components: [AppDataComponent]) async {
+        isAppStorageWorking = true
+        appStorageBanner = nil
+        let fm = FileManager.default
+        var freedTotal: Int64 = 0
+        var trashedCount = 0
+        var errors: [String] = []
+        var paths: [String] = []
+
+        for comp in components {
+            paths.append(comp.path)
+            let before = comp.sizeBytes
+            let url = URL(fileURLWithPath: comp.path)
+
+            if comp.trashContentsOnly {
+                if let children = try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: []) {
+                    for child in children {
+                        do {
+                            var out: NSURL?
+                            try fm.trashItem(at: child, resultingItemURL: &out)
+                            trashedCount += 1
+                        } catch {
+                            errors.append("\(child.lastPathComponent): \(error.localizedDescription)")
+                        }
+                    }
+                }
+            } else {
+                do {
+                    var out: NSURL?
+                    try fm.trashItem(at: url, resultingItemURL: &out)
+                    trashedCount += 1
+                } catch {
+                    errors.append("\(url.lastPathComponent): \(error.localizedDescription)")
+                }
+            }
+
+            let after = ScannerEngine.measurePath(comp.path).sizeBytes
+            freedTotal += max(before - after, 0)
+        }
+
+        let succeeded = trashedCount > 0 || errors.isEmpty
+        let message: String
+        if errors.isEmpty {
+            message = "已安全移入废纸篓（\(trashedCount) 项），释放 \(ByteFormatter.string(freedTotal))。"
+        } else if trashedCount > 0 {
+            message = "已移入废纸篓 \(trashedCount) 项（释放 \(ByteFormatter.string(freedTotal))），部分文件被锁定已跳过：\(errors.prefix(2).joined(separator: "; "))"
+        } else {
+            message = "清理失败（建议先退出该应用或授予完全磁盘访问权限）：\(errors.prefix(2).joined(separator: "; "))"
+        }
+
+        await executor.recordCustomLog(
+            title: title,
+            paths: paths,
+            freedBytes: freedTotal,
+            succeeded: succeeded,
+            message: message
+        )
+        auditLogs = await executor.loadAuditLogs()
+        appStorageBanner = (succeeded, message)
+        isAppStorageWorking = false
+        await scanAppStorage()
+    }
+
+    /// 把微信等大媒体目录归档备份到外置盘（仅复制归档，绝不直接删原文件，安全零风险）
+    func archiveComponentToExternal(appName: String, component: AppDataComponent) async {
+        guard let vol = selectedExternalVolume else {
+            appStorageBanner = (false, "未检测到已挂载的外置硬盘，请先连接外置盘后再归档。")
+            return
+        }
+        guard !isAppStorageWorking else { return }
+
+        isAppStorageWorking = true
+        appStorageBanner = nil
+
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd-HHmm"
+        let stamp = formatter.string(from: Date())
+        let folderName = (component.path as NSString).lastPathComponent
+        let destDir = "\(vol.path)/MacOffload/AppArchives/\(appName)-\(folderName)-\(stamp)"
+
+        let result: (Int32, String) = await Task.detached {
+            let fm = FileManager.default
+            try? fm.createDirectory(atPath: (destDir as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            p.arguments = [component.path, destDir]
+            let errPipe = Pipe()
+            p.standardError = errPipe
+            do {
+                try p.run()
+                p.waitUntilExit()
+                let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+                return (p.terminationStatus, err)
+            } catch {
+                return (-1, error.localizedDescription)
+            }
+        }.value
+
+        let succeeded = result.0 == 0
+        let msg = succeeded
+            ? "已归档备份到外置盘：\(destDir)（原文件完好保留；确认备份无误后可在微信“存储空间管理”中放心清理旧视频/文件）。"
+            : "归档失败：\(result.1.trimmingCharacters(in: .whitespacesAndNewlines))"
+
+        await executor.recordCustomLog(
+            title: "外置盘归档：\(appName) · \(component.label)",
+            paths: [component.path, destDir],
+            freedBytes: 0,
+            succeeded: succeeded,
+            message: msg
+        )
+        auditLogs = await executor.loadAuditLogs()
+        appStorageBanner = (succeeded, msg)
+        isAppStorageWorking = false
+    }
+
+    // MARK: - Finder 辅助
+    func revealInFinder(_ path: String) {
+        let url = URL(fileURLWithPath: path)
+        if FileManager.default.fileExists(atPath: path) {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        }
+    }
+
+    func openFullDiskAccessSettings() {
+        DiskUsageService.openFullDiskAccessSettings()
+    }
+}

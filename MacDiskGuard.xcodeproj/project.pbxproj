@@ -1,0 +1,388 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		BB0000010000000000000002 /* MacDiskGuardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000002 /* MacDiskGuardApp.swift */; };
+		BB0000010000000000000003 /* CleanCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000003 /* CleanCategory.swift */; };
+		BB0000010000000000000004 /* GrowthRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000004 /* GrowthRecord.swift */; };
+		BB0000010000000000000005 /* CleanerExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000005 /* CleanerExecutor.swift */; };
+		BB0000010000000000000006 /* DiskUsageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000006 /* DiskUsageService.swift */; };
+		BB0000010000000000000007 /* GrowthTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000007 /* GrowthTracker.swift */; };
+		BB0000010000000000000008 /* RuleCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000008 /* RuleCatalog.swift */; };
+		BB0000010000000000000009 /* ScannerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000009 /* ScannerEngine.swift */; };
+		BB000001000000000000000A /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000000A /* AppViewModel.swift */; };
+		BB000001000000000000000B /* AuditLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000000B /* AuditLogView.swift */; };
+		BB000001000000000000000C /* CleanerListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000000C /* CleanerListView.swift */; };
+		BB000001000000000000000D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000000D /* ContentView.swift */; };
+		BB000001000000000000000E /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000000E /* DashboardView.swift */; };
+		BB000001000000000000000F /* GrowthRadarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000000F /* GrowthRadarView.swift */; };
+		BB0000010000000000000010 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000010 /* MenuBarView.swift */; };
+		BB0000010000000000000011 /* SpaceExplorerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000011 /* SpaceExplorerView.swift */; };
+		BB0000010000000000000012 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000012 /* Assets.xcassets */; };
+		BB0000010000000000000015 /* OffloadItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000015 /* OffloadItem.swift */; };
+		BB0000010000000000000016 /* OffloadMigrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000016 /* OffloadMigrator.swift */; };
+		BB0000010000000000000017 /* OffloadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000017 /* OffloadView.swift */; };
+		BB0000010000000000000018 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000018 /* AppIcon.icns */; };
+		BB0000010000000000000019 /* AppStorageInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000019 /* AppStorageInfo.swift */; };
+		BB000001000000000000001A /* AppStorageScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000001A /* AppStorageScanner.swift */; };
+		BB000001000000000000001B /* AppStorageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000001B /* AppStorageView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AA0000010000000000000001 /* MacDiskGuard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacDiskGuard.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000010000000000000002 /* MacDiskGuardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacDiskGuardApp.swift; sourceTree = "<group>"; };
+		AA0000010000000000000003 /* CleanCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanCategory.swift; sourceTree = "<group>"; };
+		AA0000010000000000000004 /* GrowthRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthRecord.swift; sourceTree = "<group>"; };
+		AA0000010000000000000005 /* CleanerExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanerExecutor.swift; sourceTree = "<group>"; };
+		AA0000010000000000000006 /* DiskUsageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskUsageService.swift; sourceTree = "<group>"; };
+		AA0000010000000000000007 /* GrowthTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthTracker.swift; sourceTree = "<group>"; };
+		AA0000010000000000000008 /* RuleCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleCatalog.swift; sourceTree = "<group>"; };
+		AA0000010000000000000009 /* ScannerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerEngine.swift; sourceTree = "<group>"; };
+		AA000001000000000000000A /* AppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModel.swift; sourceTree = "<group>"; };
+		AA000001000000000000000B /* AuditLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuditLogView.swift; sourceTree = "<group>"; };
+		AA000001000000000000000C /* CleanerListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanerListView.swift; sourceTree = "<group>"; };
+		AA000001000000000000000D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AA000001000000000000000E /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		AA000001000000000000000F /* GrowthRadarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthRadarView.swift; sourceTree = "<group>"; };
+		AA0000010000000000000010 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
+		AA0000010000000000000011 /* SpaceExplorerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceExplorerView.swift; sourceTree = "<group>"; };
+		AA0000010000000000000012 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AA0000010000000000000013 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AA0000010000000000000014 /* MacDiskGuard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MacDiskGuard.entitlements; sourceTree = "<group>"; };
+		AA0000010000000000000015 /* OffloadItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OffloadItem.swift; sourceTree = "<group>"; };
+		AA0000010000000000000016 /* OffloadMigrator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OffloadMigrator.swift; sourceTree = "<group>"; };
+		AA0000010000000000000017 /* OffloadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OffloadView.swift; sourceTree = "<group>"; };
+		AA0000010000000000000018 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		AA0000010000000000000019 /* AppStorageInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStorageInfo.swift; sourceTree = "<group>"; };
+		AA000001000000000000001A /* AppStorageScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStorageScanner.swift; sourceTree = "<group>"; };
+		AA000001000000000000001B /* AppStorageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStorageView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		DD0000010000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		CC0000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				CC0000010000000000000003 /* MacDiskGuard */,
+				CC0000010000000000000008 /* Resources */,
+				CC0000010000000000000002 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		CC0000010000000000000002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000010000000000000001 /* MacDiskGuard.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		CC0000010000000000000003 /* MacDiskGuard */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000010000000000000002 /* MacDiskGuardApp.swift */,
+				CC0000010000000000000004 /* Models */,
+				CC0000010000000000000005 /* Services */,
+				CC0000010000000000000006 /* ViewModels */,
+				CC0000010000000000000007 /* Views */,
+			);
+			name = MacDiskGuard;
+			path = Sources/MacDiskGuard;
+			sourceTree = "<group>";
+		};
+		CC0000010000000000000004 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000010000000000000019 /* AppStorageInfo.swift */,
+				AA0000010000000000000003 /* CleanCategory.swift */,
+				AA0000010000000000000004 /* GrowthRecord.swift */,
+				AA0000010000000000000015 /* OffloadItem.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		CC0000010000000000000005 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				AA000001000000000000001A /* AppStorageScanner.swift */,
+				AA0000010000000000000005 /* CleanerExecutor.swift */,
+				AA0000010000000000000006 /* DiskUsageService.swift */,
+				AA0000010000000000000007 /* GrowthTracker.swift */,
+				AA0000010000000000000016 /* OffloadMigrator.swift */,
+				AA0000010000000000000008 /* RuleCatalog.swift */,
+				AA0000010000000000000009 /* ScannerEngine.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		CC0000010000000000000006 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				AA000001000000000000000A /* AppViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		CC0000010000000000000007 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				AA000001000000000000001B /* AppStorageView.swift */,
+				AA000001000000000000000B /* AuditLogView.swift */,
+				AA000001000000000000000C /* CleanerListView.swift */,
+				AA000001000000000000000D /* ContentView.swift */,
+				AA000001000000000000000E /* DashboardView.swift */,
+				AA000001000000000000000F /* GrowthRadarView.swift */,
+				AA0000010000000000000010 /* MenuBarView.swift */,
+				AA0000010000000000000017 /* OffloadView.swift */,
+				AA0000010000000000000011 /* SpaceExplorerView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		CC0000010000000000000008 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000010000000000000012 /* Assets.xcassets */,
+				AA0000010000000000000018 /* AppIcon.icns */,
+				AA0000010000000000000013 /* Info.plist */,
+				AA0000010000000000000014 /* MacDiskGuard.entitlements */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		EE0000010000000000000001 /* MacDiskGuard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FF0000010000000000000006 /* Build configuration list for PBXNativeTarget "MacDiskGuard" */;
+			buildPhases = (
+				DD0000010000000000000001 /* Sources */,
+				DD0000010000000000000002 /* Frameworks */,
+				DD0000010000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MacDiskGuard;
+			productName = MacDiskGuard;
+			productReference = AA0000010000000000000001 /* MacDiskGuard.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EE0000010000000000000002 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					EE0000010000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = FF0000010000000000000003 /* Build configuration list for PBXProject "MacDiskGuard" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				"zh-Hans",
+				Base,
+			);
+			mainGroup = CC0000010000000000000001;
+			productRefGroup = CC0000010000000000000002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EE0000010000000000000001 /* MacDiskGuard */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		DD0000010000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB0000010000000000000012 /* Assets.xcassets in Resources */,
+				BB0000010000000000000018 /* AppIcon.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		DD0000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB0000010000000000000002 /* MacDiskGuardApp.swift in Sources */,
+				BB0000010000000000000003 /* CleanCategory.swift in Sources */,
+				BB0000010000000000000004 /* GrowthRecord.swift in Sources */,
+				BB0000010000000000000005 /* CleanerExecutor.swift in Sources */,
+				BB0000010000000000000006 /* DiskUsageService.swift in Sources */,
+				BB0000010000000000000007 /* GrowthTracker.swift in Sources */,
+				BB0000010000000000000008 /* RuleCatalog.swift in Sources */,
+				BB0000010000000000000009 /* ScannerEngine.swift in Sources */,
+				BB000001000000000000000A /* AppViewModel.swift in Sources */,
+				BB000001000000000000000B /* AuditLogView.swift in Sources */,
+				BB000001000000000000000C /* CleanerListView.swift in Sources */,
+				BB000001000000000000000D /* ContentView.swift in Sources */,
+				BB000001000000000000000E /* DashboardView.swift in Sources */,
+				BB000001000000000000000F /* GrowthRadarView.swift in Sources */,
+				BB0000010000000000000010 /* MenuBarView.swift in Sources */,
+				BB0000010000000000000011 /* SpaceExplorerView.swift in Sources */,
+				BB0000010000000000000015 /* OffloadItem.swift in Sources */,
+				BB0000010000000000000016 /* OffloadMigrator.swift in Sources */,
+				BB0000010000000000000017 /* OffloadView.swift in Sources */,
+				BB0000010000000000000019 /* AppStorageInfo.swift in Sources */,
+				BB000001000000000000001A /* AppStorageScanner.swift in Sources */,
+				BB000001000000000000001B /* AppStorageView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		FF0000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		FF0000010000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		FF0000010000000000000004 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Resources/MacDiskGuard.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = NE6YJ9DJU5;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tianguo.MacDiskGuard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		FF0000010000000000000005 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Resources/MacDiskGuard.entitlements;
+				CODE_SIGN_IDENTITY = "Developer ID Application";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = NE6YJ9DJU5;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tianguo.MacDiskGuard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		FF0000010000000000000003 /* Build configuration list for PBXProject "MacDiskGuard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FF0000010000000000000001 /* Debug */,
+				FF0000010000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FF0000010000000000000006 /* Build configuration list for PBXNativeTarget "MacDiskGuard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FF0000010000000000000004 /* Debug */,
+				FF0000010000000000000005 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = EE0000010000000000000002 /* Project object */;
+}

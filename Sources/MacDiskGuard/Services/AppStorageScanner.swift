@@ -1,0 +1,552 @@
+import Foundation
+
+actor AppStorageScanner {
+    private struct InstalledAppMeta: Sendable {
+        let name: String
+        let bundleID: String
+        let executableName: String
+        let appPath: String
+        let matchTokens: Set<String>
+    }
+
+    /// 常见应用文件夹别名映射（用于关联不同命名的 Application Support / Caches 目录）
+    private static let knownAliases: [String: [String]] = [
+        "com.tencent.xinwechat": ["wechat", "微信", "xinwechat", "com.tencent.xinwechat"],
+        "com.todesktop.230313mzl4w4u92": ["cursor", "com.todesktop.230313mzl4w4u92"],
+        "com.microsoft.vscode": ["code", "vscode", "visual studio code", "com.microsoft.vscode"],
+        "com.trae.app": ["trae", "trae cn"],
+        "com.icube.trae.cn": ["trae cn", "trae"],
+        "com.bytedance.doubao": ["doubao", "豆包"],
+        "com.postmanlabs.mac": ["postman"],
+        "com.google.chrome": ["google", "chrome", "com.google.chrome"],
+        "com.tencent.qq": ["qq", "com.tencent.qq"],
+        "com.tencent.imamac": ["imamac", "com.tencent.imamac"],
+        "tv.danmaku.bili": ["bilibili", "tv.danmaku.bili"],
+        "com.raycast.macos": ["raycast", "com.raycast.macos"],
+        "com.parallels.desktop.console": ["parallels", "com.parallels"],
+        "com.bohemiancoding.sketch3": ["sketch", "com.bohemiancoding.sketch3"]
+    ]
+
+    private static let electronCacheSubfolders: [String] = [
+        "Cache",
+        "CachedData",
+        "Code Cache",
+        "GPUCache",
+        "WebStorage",
+        "Service Worker",
+        "DawnGraphiteCache",
+        "DawnWebGPUCache",
+        "logs",
+        "Crashpad"
+    ]
+
+    func scanAllApps(
+        runningApps: [String],
+        progress: @Sendable @escaping (String) -> Void
+    ) async -> [AppStorageRecord] {
+        progress("正在读取已安装应用列表...")
+        let installedApps = discoverInstalledApps()
+
+        progress("正在映射沙盒容器与应用支持目录...")
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let containerEntries = discoverContainers(home: home)
+        let groupEntries = listTopLevelChildren(at: "\(home)/Library/Group Containers")
+        let appSupportEntries = listTopLevelChildren(at: "\(home)/Library/Application Support")
+        let cacheEntries = listTopLevelChildren(at: "\(home)/Library/Caches")
+        let logEntries = listTopLevelChildren(at: "\(home)/Library/Logs")
+        let httpEntries = listTopLevelChildren(at: "\(home)/Library/HTTPStorages")
+        let savedStateEntries = listTopLevelChildren(at: "\(home)/Library/Saved Application State")
+
+        // 记录已经被已安装 App 认领的路径，剩余的大体积目录将被识别为「已卸载孤儿残留」
+        var claimedPaths = Set<String>()
+
+        struct AppWorkItem: Sendable {
+            let meta: InstalledAppMeta
+            let candidatePaths: [(AppDataComponentKind, String, String, Bool)]
+        }
+
+        var workItems: [AppWorkItem] = []
+
+        for meta in installedApps {
+            var candidates: [(AppDataComponentKind, String, String, Bool)] = [
+                (.appBundle, "App 本体", meta.appPath, false)
+            ]
+
+            for c in containerEntries {
+                if matchesContainer(identifier: c.identifier, folderName: c.folderName, meta: meta) {
+                    candidates.append((.sandboxContainer, "沙盒容器 (\(c.folderName))", c.path, false))
+                    claimedPaths.insert(c.path)
+                }
+            }
+
+            for entry in groupEntries {
+                if matchesName(entry.name, meta: meta) {
+                    candidates.append((.groupContainer, "共享容器 (\(entry.name))", entry.path, false))
+                    claimedPaths.insert(entry.path)
+                }
+            }
+
+            for entry in appSupportEntries {
+                if matchesName(entry.name, meta: meta) {
+                    candidates.append((.applicationSupport, "应用支持数据 (\(entry.name))", entry.path, false))
+                    claimedPaths.insert(entry.path)
+                }
+            }
+
+            for entry in cacheEntries {
+                if matchesName(entry.name, meta: meta) {
+                    candidates.append((.cache, "系统缓存 (\(entry.name))", entry.path, true))
+                    claimedPaths.insert(entry.path)
+                }
+            }
+
+            for entry in logEntries {
+                if matchesName(entry.name, meta: meta) {
+                    candidates.append((.logs, "运行日志 (\(entry.name))", entry.path, true))
+                    claimedPaths.insert(entry.path)
+                }
+            }
+
+            for entry in httpEntries {
+                if matchesName(entry.name, meta: meta) {
+                    candidates.append((.httpAndState, "网络缓存 (\(entry.name))", entry.path, true))
+                    claimedPaths.insert(entry.path)
+                }
+            }
+
+            for entry in savedStateEntries {
+                let trimmed = entry.name.replacingOccurrences(of: ".savedState", with: "")
+                if matchesName(trimmed, meta: meta) {
+                    candidates.append((.httpAndState, "窗口状态快照", entry.path, true))
+                    claimedPaths.insert(entry.path)
+                }
+            }
+
+            workItems.append(AppWorkItem(meta: meta, candidatePaths: candidates))
+        }
+
+        // 并发计算每个已安装 App 的所有组件大小
+        progress("正在并发计算各应用本体、沙盒容器与缓存占用...")
+        var records: [AppStorageRecord] = await withTaskGroup(of: AppStorageRecord?.self) { group in
+            for item in workItems {
+                group.addTask {
+                    Self.measureInstalledApp(item.meta, candidates: item.candidatePaths, runningApps: runningApps)
+                }
+            }
+
+            var list: [AppStorageRecord] = []
+            for await rec in group {
+                if let rec { list.append(rec) }
+            }
+            return list
+        }
+
+        // 扫描未认领的大体积残留目录（已卸载应用的孤儿数据，包含微信即使本体已删但容器仍在的情况！）
+        progress("正在排查已卸载应用的孤儿残留数据...")
+        let orphanRecords = await scanOrphanResidue(
+            containerEntries: containerEntries,
+            appSupportEntries: appSupportEntries,
+            cacheEntries: cacheEntries,
+            claimedPaths: claimedPaths
+        )
+        records.append(contentsOf: orphanRecords)
+
+        return records.sorted { $0.totalBytes > $1.totalBytes }
+    }
+
+    // MARK: - 发现已安装 App
+    nonisolated private func discoverInstalledApps() -> [InstalledAppMeta] {
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser.path
+        let appDirs = ["/Applications", "\(home)/Applications"]
+
+        var seenBundleIDs = Set<String>()
+        var metas: [InstalledAppMeta] = []
+
+        for dir in appDirs {
+            guard let items = try? fm.contentsOfDirectory(atPath: dir) else { continue }
+            for item in items where item.hasSuffix(".app") {
+                let fullPath = (dir as NSString).appendingPathComponent(item)
+                let plistPath = (fullPath as NSString).appendingPathComponent("Contents/Info.plist")
+                guard let dict = NSDictionary(contentsOfFile: plistPath) else { continue }
+
+                let bundleID = (dict["CFBundleIdentifier"] as? String) ?? item
+                if seenBundleIDs.contains(bundleID.lowercased()) { continue }
+                seenBundleIDs.insert(bundleID.lowercased())
+
+                let displayName = (dict["CFBundleDisplayName"] as? String)
+                    ?? (dict["CFBundleName"] as? String)
+                    ?? (item as NSString).deletingPathExtension
+                let execName = (dict["CFBundleExecutable"] as? String) ?? displayName
+                let fileBase = (item as NSString).deletingPathExtension
+
+                var tokens = Set<String>()
+                let rawTokens = [bundleID, displayName, execName, fileBase]
+                for t in rawTokens {
+                    let norm = Self.normalizeToken(t)
+                    if norm.count >= 3 { tokens.insert(norm) }
+                }
+
+                // 加上别名表
+                if let aliases = Self.knownAliases[bundleID.lowercased()] {
+                    for a in aliases {
+                        tokens.insert(Self.normalizeToken(a))
+                    }
+                }
+
+                metas.append(
+                    InstalledAppMeta(
+                        name: displayName,
+                        bundleID: bundleID,
+                        executableName: execName,
+                        appPath: fullPath,
+                        matchTokens: tokens
+                    )
+                )
+            }
+        }
+        return metas
+    }
+
+    private struct ContainerEntry: Sendable {
+        let folderName: String
+        let identifier: String
+        let path: String
+    }
+
+    /// 扫描 ~/Library/Containers 并自动解析 UUID 容器的真实 Bundle ID
+    nonisolated private func discoverContainers(home: String) -> [ContainerEntry] {
+        let root = "\(home)/Library/Containers"
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: root) else { return [] }
+
+        var result: [ContainerEntry] = []
+        for name in names {
+            if name.hasPrefix(".") { continue }
+            let path = (root as NSString).appendingPathComponent(name)
+            let metaPlist = (path as NSString).appendingPathComponent(".com.apple.containermanagerd.metadata.plist")
+            var identifier = name
+            if let dict = NSDictionary(contentsOfFile: metaPlist),
+               let mcmID = dict["MCMMetadataIdentifier"] as? String,
+               !mcmID.isEmpty {
+                identifier = mcmID
+            }
+            result.append(ContainerEntry(folderName: name, identifier: identifier, path: path))
+        }
+        return result
+    }
+
+    private struct DirEntry: Sendable {
+        let name: String
+        let path: String
+    }
+
+    nonisolated private func listTopLevelChildren(at root: String) -> [DirEntry] {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: root) else { return [] }
+        return names
+            .filter { !$0.hasPrefix(".") }
+            .map { DirEntry(name: $0, path: (root as NSString).appendingPathComponent($0)) }
+    }
+
+    nonisolated private func matchesContainer(identifier: String, folderName: String, meta: InstalledAppMeta) -> Bool {
+        let lowerID = identifier.lowercased()
+        let lowerBundle = meta.bundleID.lowercased()
+        if lowerID == lowerBundle || lowerID.hasPrefix(lowerBundle + ".") {
+            return true
+        }
+        let lowerFolder = folderName.lowercased()
+        if lowerFolder == lowerBundle {
+            return true
+        }
+        return false
+    }
+
+    nonisolated private func matchesName(_ dirName: String, meta: InstalledAppMeta) -> Bool {
+        let lowerDir = dirName.lowercased()
+        let lowerBundle = meta.bundleID.lowercased()
+        if lowerDir == lowerBundle || lowerDir.hasPrefix(lowerBundle + ".") || lowerDir.contains(lowerBundle) {
+            return true
+        }
+
+        let normDir = Self.normalizeToken(dirName)
+        guard normDir.count >= 3 else { return false }
+
+        if meta.matchTokens.contains(normDir) {
+            return true
+        }
+
+        // 处理 Group Container 的 TeamID 前缀（例如 5A4RE8SF68.com.tencent.xinWeChat）
+        if let dotRange = lowerDir.range(of: ".") {
+            let afterTeam = String(lowerDir[dotRange.upperBound...])
+            if afterTeam == lowerBundle || meta.matchTokens.contains(Self.normalizeToken(afterTeam)) {
+                return true
+            }
+        }
+        return false
+    }
+
+    nonisolated private static func normalizeToken(_ str: String) -> String {
+        str.lowercased()
+            .replacingOccurrences(of: ".app", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    // MARK: - 测量单个已安装 App 的详细组件
+    nonisolated private static func measureInstalledApp(
+        _ meta: InstalledAppMeta,
+        candidates: [(AppDataComponentKind, String, String, Bool)],
+        runningApps: [String]
+    ) -> AppStorageRecord? {
+        var components: [AppDataComponent] = []
+        let isWeChat = meta.bundleID.lowercased().contains("xinwechat")
+            || meta.name.lowercased().contains("wechat")
+            || meta.name.contains("微信")
+
+        for (kind, label, path, isSafeCache) in candidates {
+            let m = ScannerEngine.measurePath(path)
+            if m.sizeBytes < 200_000 && kind != .appBundle {
+                continue
+            }
+            components.append(
+                AppDataComponent(
+                    kind: kind,
+                    label: label,
+                    path: path,
+                    sizeBytes: m.sizeBytes,
+                    isSafeCache: isSafeCache,
+                    trashContentsOnly: kind == .cache || kind == .logs,
+                    isArchivableMedia: false
+                )
+            )
+
+            // Electron / 桌面应用内部缓存子目录拆解
+            if kind == .applicationSupport {
+                let subCaches = inspectElectronSubCaches(appSupportPath: path)
+                components.append(contentsOf: subCaches)
+            }
+
+            // 微信专项内部拆解（缓存/小程序 vs 接收文件/视频/图片）
+            if isWeChat && kind == .sandboxContainer {
+                let wechatSubs = inspectWeChatContainer(containerPath: path)
+                components.append(contentsOf: wechatSubs)
+            }
+        }
+
+        let lowerName = meta.name.lowercased()
+        let lowerBundle = meta.bundleID.lowercased()
+        let isRunning = runningApps.contains { app in
+            let l = app.lowercased()
+            return l == lowerName || l == lowerBundle || l.contains(lowerName)
+        }
+
+        let record = AppStorageRecord(
+            id: meta.bundleID,
+            name: meta.name,
+            bundleIdentifier: meta.bundleID,
+            appBundlePath: meta.appPath,
+            isRunning: isRunning,
+            isWeChat: isWeChat,
+            components: components
+        )
+
+        // 过滤极小工具（总占不到 1 MB）
+        return record.totalBytes >= 1_000_000 ? record : nil
+    }
+
+    nonisolated private static func inspectElectronSubCaches(appSupportPath: String) -> [AppDataComponent] {
+        let fm = FileManager.default
+        var list: [AppDataComponent] = []
+        for folder in electronCacheSubfolders {
+            let subPath = (appSupportPath as NSString).appendingPathComponent(folder)
+            guard fm.fileExists(atPath: subPath) else { continue }
+            let size = ScannerEngine.measurePath(subPath).sizeBytes
+            if size >= 2_000_000 {
+                list.append(
+                    AppDataComponent(
+                        kind: .cache,
+                        label: "应用内部缓存 (\(folder))",
+                        path: subPath,
+                        sizeBytes: size,
+                        isSafeCache: true,
+                        trashContentsOnly: true,
+                        isArchivableMedia: false
+                    )
+                )
+            }
+        }
+        return list
+    }
+
+    /// 微信专项内部目录拆解（支持 WeChat 3.x 和 4.x 目录结构）
+    nonisolated private static func inspectWeChatContainer(containerPath: String) -> [AppDataComponent] {
+        let fm = FileManager.default
+        var result: [AppDataComponent] = []
+
+        // 1. WeChat 4.x 路径：Data/Documents/xwechat_files
+        let xwechatRoot = (containerPath as NSString).appendingPathComponent("Data/Documents/xwechat_files")
+        if fm.fileExists(atPath: xwechatRoot) {
+            let size = ScannerEngine.measurePath(xwechatRoot).sizeBytes
+            if size > 1_000_000 {
+                result.append(
+                    AppDataComponent(
+                        kind: .wechatMedia,
+                        label: "微信 4.x 聊天与文件总库 (xwechat_files)",
+                        path: xwechatRoot,
+                        sizeBytes: size,
+                        isSafeCache: false,
+                        trashContentsOnly: false,
+                        isArchivableMedia: true
+                    )
+                )
+            }
+        }
+
+        // 2. WeChat 3.x 路径：Data/Library/Application Support/com.tencent.xinWeChat/<ver>/<accountHash>/
+        let v3Base = (containerPath as NSString).appendingPathComponent("Data/Library/Application Support/com.tencent.xinWeChat")
+        if let versions = try? fm.contentsOfDirectory(atPath: v3Base) {
+            for ver in versions where !ver.hasPrefix(".") {
+                let verPath = (v3Base as NSString).appendingPathComponent(ver)
+                guard let accounts = try? fm.contentsOfDirectory(atPath: verPath) else { continue }
+                for acc in accounts where acc.count >= 16 && !acc.hasPrefix(".") {
+                    let accPath = (verPath as NSString).appendingPathComponent(acc)
+                    let cacheTargets: [(String, String)] = [
+                        ("Message/MessageTemp", "微信临时消息缓存 (MessageTemp)"),
+                        ("FileStorage/Cache", "微信文件缓存 (Cache)"),
+                        ("WeApp", "微信小程序缓存 (WeApp)")
+                    ]
+                    for (rel, label) in cacheTargets {
+                        let p = (accPath as NSString).appendingPathComponent(rel)
+                        if fm.fileExists(atPath: p) {
+                            let s = ScannerEngine.measurePath(p).sizeBytes
+                            if s >= 1_000_000 {
+                                result.append(
+                                    AppDataComponent(
+                                        kind: .cache,
+                                        label: label,
+                                        path: p,
+                                        sizeBytes: s,
+                                        isSafeCache: true,
+                                        trashContentsOnly: true,
+                                        isArchivableMedia: false
+                                    )
+                                )
+                            }
+                        }
+                    }
+
+                    let mediaTargets: [(String, String)] = [
+                        ("FileStorage/File", "微信接收的文档与安装包 (File)"),
+                        ("FileStorage/Video", "微信接收的视频 (Video)"),
+                        ("FileStorage/Image", "微信聊天图片 (Image)")
+                    ]
+                    for (rel, label) in mediaTargets {
+                        let p = (accPath as NSString).appendingPathComponent(rel)
+                        if fm.fileExists(atPath: p) {
+                            let s = ScannerEngine.measurePath(p).sizeBytes
+                            if s >= 5_000_000 {
+                                result.append(
+                                    AppDataComponent(
+                                        kind: .wechatMedia,
+                                        label: label,
+                                        path: p,
+                                        sizeBytes: s,
+                                        isSafeCache: false,
+                                        trashContentsOnly: false,
+                                        isArchivableMedia: true
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    // MARK: - 发现已卸载应用的孤儿残留（大于 20 MB 的非 Apple 残留）
+    nonisolated private func scanOrphanResidue(
+        containerEntries: [ContainerEntry],
+        appSupportEntries: [DirEntry],
+        cacheEntries: [DirEntry],
+        claimedPaths: Set<String>
+    ) async -> [AppStorageRecord] {
+        let ignoredPrefixes = [
+            "com.apple.", "apple", "macdiskguard", "cloudkit", "knowledge",
+            "crashreporter", "addressbook", "callhistory", "dock", "finder",
+            "icloud", "mobilesync", "syncservices", "fileprovider", "cef"
+        ]
+
+        func isSystemOrIgnored(_ name: String) -> Bool {
+            let l = name.lowercased()
+            return ignoredPrefixes.contains { l.hasPrefix($0) || l == $0 }
+        }
+
+        // 候选未认领目录
+        var orphanCandidates: [(key: String, displayName: String, kind: AppDataComponentKind, path: String, isSafeCache: Bool)] = []
+
+        for c in containerEntries where !claimedPaths.contains(c.path) {
+            if isSystemOrIgnored(c.identifier) || isSystemOrIgnored(c.folderName) { continue }
+            let isWeChat = c.identifier.lowercased().contains("xinwechat")
+            let name = isWeChat ? "微信 (WeChat · 残留容器)" : c.identifier
+            orphanCandidates.append((c.identifier.lowercased(), name, .sandboxContainer, c.path, false))
+        }
+
+        for e in appSupportEntries where !claimedPaths.contains(e.path) {
+            if isSystemOrIgnored(e.name) { continue }
+            orphanCandidates.append((e.name.lowercased(), e.name, .applicationSupport, e.path, false))
+        }
+
+        for e in cacheEntries where !claimedPaths.contains(e.path) {
+            if isSystemOrIgnored(e.name) { continue }
+            orphanCandidates.append((e.name.lowercased(), e.name, .cache, e.path, true))
+        }
+
+        return await withTaskGroup(of: AppStorageRecord?.self) { group in
+            for cand in orphanCandidates {
+                group.addTask {
+                    let size = ScannerEngine.measurePath(cand.path).sizeBytes
+                    // 仅展示 >= 20 MB 的显著孤儿残留（微信例外：只要 > 1 MB 就展示）
+                    let isWeChat = cand.key.contains("xinwechat") || cand.key.contains("wechat")
+                    let threshold: Int64 = isWeChat ? 1_000_000 : 20_000_000
+                    guard size >= threshold else { return nil }
+
+                    var comps: [AppDataComponent] = [
+                        AppDataComponent(
+                            kind: cand.kind,
+                            label: "孤儿残留：\(cand.kind.rawValue)",
+                            path: cand.path,
+                            sizeBytes: size,
+                            isSafeCache: cand.isSafeCache,
+                            trashContentsOnly: false,
+                            isArchivableMedia: false
+                        )
+                    ]
+
+                    if isWeChat && cand.kind == .sandboxContainer {
+                        comps.append(contentsOf: Self.inspectWeChatContainer(containerPath: cand.path))
+                    } else if cand.kind == .applicationSupport {
+                        comps.append(contentsOf: Self.inspectElectronSubCaches(appSupportPath: cand.path))
+                    }
+
+                    return AppStorageRecord(
+                        id: "orphan-\(cand.path)",
+                        name: cand.displayName,
+                        bundleIdentifier: cand.key,
+                        appBundlePath: nil,
+                        isRunning: false,
+                        isWeChat: isWeChat,
+                        components: comps
+                    )
+                }
+            }
+
+            var list: [AppStorageRecord] = []
+            for await rec in group {
+                if let rec { list.append(rec) }
+            }
+            return list
+        }
+    }
+}

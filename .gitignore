@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+._*
+
+# SwiftPM & Build outputs
+.build/
+.swiftpm/
+dist/
+Build/
+DerivedData/
+I/
+
+# Xcode user state
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+
+# Temporary files
+*.dmg
+*.zip
+*.log
