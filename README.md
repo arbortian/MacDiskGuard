@@ -164,3 +164,10 @@ MacDiskGuard/
 - 所有用户目录清理默认优先移入系统废纸篓（`FileManager.trashItem`），可随时在废纸篓还原。
 - 外置盘迁移默认保留本地 `.macdiskguard.bak` 备份，建议确认工具链可用后再删除备份。
 - 请勿手动强制删除受 SIP 保护的系统目录或沙盒版微信容器本体。
+- 免责声明：本软件按 MIT 协议按“现状（AS IS）”开源提供，涉及磁盘文件清理与迁移操作，请务必提前做好重要数据备份。
+
+---
+
+## License
+
+[MIT License](./LICENSE) © 2026 Tian Guo
