@@ -10,6 +10,16 @@ enum CleanCategory: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var id: String { rawValue }
 
+    var localizedTitle: String {
+        switch self {
+        case .cachesAndLogs: return LSync("缓存与日志", "Caches & Logs")
+        case .developerXcode: return LSync("Xcode 与模拟器", "Xcode & Simulators")
+        case .aiAndDesktopApps: return LSync("AI IDE 与应用数据", "AI IDEs & App Data")
+        case .toolchainsAndPackages: return LSync("工具链与包管理", "Toolchains & Packages")
+        case .systemDataInsights: return LSync("系统数据与残留", "System Data & Leftovers")
+        }
+    }
+
     var symbolName: String {
         switch self {
         case .cachesAndLogs: return "sparkles"
@@ -33,15 +43,15 @@ enum CleanCategory: String, CaseIterable, Identifiable, Codable, Sendable {
     var subtitle: String {
         switch self {
         case .cachesAndLogs:
-            return "系统及应用临时缓存、历史日志，删除后会自动重建"
+            return LSync("系统及应用临时缓存、历史日志，删除后会自动重建", "Temporary app caches and logs that safely regenerate automatically")
         case .developerXcode:
-            return "模拟器镜像、设备支持文件、DerivedData 等开发大户"
+            return LSync("模拟器镜像、设备支持文件、DerivedData 等开发大户", "Simulator runtimes, DeviceSupport symbols, DerivedData, and Archives")
         case .aiAndDesktopApps:
-            return "Cursor、Trae、Doubao、Postman 等桌面应用缓存与数据库"
+            return LSync("Cursor、Trae、Doubao、Postman 等桌面应用缓存与数据库", "Caches and growing databases from Cursor, VS Code, Trae, Postman, etc.")
         case .toolchainsAndPackages:
-            return "npm、Homebrew、PlatformIO、ESP-IDF 等隐藏工具链"
+            return LSync("npm、Homebrew、PlatformIO、ESP-IDF 等隐藏工具链", "Hidden package caches and embedded toolchains (npm, Homebrew, PlatformIO, ESP-IDF)")
         case .systemDataInsights:
-            return "升级迁移残留、离线模型、诊断日志等「系统数据」透视"
+            return LSync("升级迁移残留、离线模型、诊断日志等「系统数据」透视", "macOS upgrade leftovers, diagnostics logs, and MobileAssets inside System Data")
         }
     }
 }
@@ -50,6 +60,14 @@ enum RiskLevel: String, CaseIterable, Codable, Sendable, Comparable {
     case safe = "安全清理"
     case caution = "建议确认"
     case protected = "受保护/仅展示"
+
+    var localizedTitle: String {
+        switch self {
+        case .safe: return LSync("安全清理", "Safe")
+        case .caution: return LSync("建议确认", "Review")
+        case .protected: return LSync("受保护/仅展示", "Protected")
+        }
+    }
 
     var sortOrder: Int {
         switch self {

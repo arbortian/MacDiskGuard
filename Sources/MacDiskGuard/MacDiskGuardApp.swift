@@ -14,7 +14,7 @@ struct MacDiskGuardApp: App {
     @State private var viewModel = AppViewModel()
 
     var body: some Scene {
-        WindowGroup("MacDiskGuard · 系统数据与缓存清理", id: "main") {
+        WindowGroup("MacDiskGuard", id: "main") {
             ContentView(vm: viewModel)
                 .frame(minWidth: 960, minHeight: 640)
         }

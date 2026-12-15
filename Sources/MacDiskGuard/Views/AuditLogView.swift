@@ -13,14 +13,17 @@ struct AuditLogView: View {
         VStack(spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("清理审计日志")
+                    Text(L("清理审计日志", "Cleanup Audit Log"))
                         .font(.headline)
-                    Text("累计实际释放空间：\(ByteFormatter.string(vm.totalFreedHistoryBytes))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Text(L(
+                        "累计实际释放空间：\(ByteFormatter.string(vm.totalFreedHistoryBytes))",
+                        "Total space reclaimed: \(ByteFormatter.string(vm.totalFreedHistoryBytes))"
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("清空日志") {
+                Button(L("清空日志", "Clear Log")) {
                     Task { await vm.clearAuditHistory() }
                 }
                 .controlSize(.small)
@@ -33,9 +36,12 @@ struct AuditLogView: View {
 
             if vm.auditLogs.isEmpty {
                 ContentUnavailableView(
-                    "暂无清理记录",
+                    L("暂无清理记录", "No Cleanup Records"),
                     systemImage: "clock.arrow.circlepath",
-                    description: Text("执行演练或安全清理后，所有操作细节与释放体积都会记录在此。")
+                    description: Text(L(
+                        "执行演练或安全清理后，所有操作细节与释放体积都会记录在此。",
+                        "Every dry run, cleanup, offload, and rollback is recorded here with exact bytes freed."
+                    ))
                 )
             } else {
                 List(vm.auditLogs) { entry in
@@ -46,7 +52,7 @@ struct AuditLogView: View {
                             Text(entry.title)
                                 .font(.subheadline.weight(.semibold))
                             if entry.isDryRun {
-                                Text("演练")
+                                Text(L("演练", "Dry Run"))
                                     .font(.caption2)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)

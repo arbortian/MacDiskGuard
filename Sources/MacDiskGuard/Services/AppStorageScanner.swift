@@ -44,10 +44,10 @@ actor AppStorageScanner {
         runningApps: [String],
         progress: @Sendable @escaping (String) -> Void
     ) async -> [AppStorageRecord] {
-        progress("正在读取已安装应用列表...")
+        progress(LSync("正在读取已安装应用列表...", "Loading installed applications..."))
         let installedApps = discoverInstalledApps()
 
-        progress("正在映射沙盒容器与应用支持目录...")
+        progress(LSync("正在映射沙盒容器与应用支持目录...", "Mapping sandbox containers & support directories..."))
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let containerEntries = discoverContainers(home: home)
         let groupEntries = listTopLevelChildren(at: "\(home)/Library/Group Containers")
@@ -69,47 +69,47 @@ actor AppStorageScanner {
 
         for meta in installedApps {
             var candidates: [(AppDataComponentKind, String, String, Bool)] = [
-                (.appBundle, "App 本体", meta.appPath, false)
+                (.appBundle, LSync("App 本体", "App Bundle"), meta.appPath, false)
             ]
 
             for c in containerEntries {
                 if matchesContainer(identifier: c.identifier, folderName: c.folderName, meta: meta) {
-                    candidates.append((.sandboxContainer, "沙盒容器 (\(c.folderName))", c.path, false))
+                    candidates.append((.sandboxContainer, LSync("沙盒容器 (\(c.folderName))", "Sandbox Container (\(c.folderName))"), c.path, false))
                     claimedPaths.insert(c.path)
                 }
             }
 
             for entry in groupEntries {
                 if matchesName(entry.name, meta: meta) {
-                    candidates.append((.groupContainer, "共享容器 (\(entry.name))", entry.path, false))
+                    candidates.append((.groupContainer, LSync("共享容器 (\(entry.name))", "Group Container (\(entry.name))"), entry.path, false))
                     claimedPaths.insert(entry.path)
                 }
             }
 
             for entry in appSupportEntries {
                 if matchesName(entry.name, meta: meta) {
-                    candidates.append((.applicationSupport, "应用支持数据 (\(entry.name))", entry.path, false))
+                    candidates.append((.applicationSupport, LSync("应用支持数据 (\(entry.name))", "App Support (\(entry.name))"), entry.path, false))
                     claimedPaths.insert(entry.path)
                 }
             }
 
             for entry in cacheEntries {
                 if matchesName(entry.name, meta: meta) {
-                    candidates.append((.cache, "系统缓存 (\(entry.name))", entry.path, true))
+                    candidates.append((.cache, LSync("系统缓存 (\(entry.name))", "System Cache (\(entry.name))"), entry.path, true))
                     claimedPaths.insert(entry.path)
                 }
             }
 
             for entry in logEntries {
                 if matchesName(entry.name, meta: meta) {
-                    candidates.append((.logs, "运行日志 (\(entry.name))", entry.path, true))
+                    candidates.append((.logs, LSync("运行日志 (\(entry.name))", "Logs (\(entry.name))"), entry.path, true))
                     claimedPaths.insert(entry.path)
                 }
             }
 
             for entry in httpEntries {
                 if matchesName(entry.name, meta: meta) {
-                    candidates.append((.httpAndState, "网络缓存 (\(entry.name))", entry.path, true))
+                    candidates.append((.httpAndState, LSync("网络缓存 (\(entry.name))", "HTTP Cache (\(entry.name))"), entry.path, true))
                     claimedPaths.insert(entry.path)
                 }
             }
@@ -117,7 +117,7 @@ actor AppStorageScanner {
             for entry in savedStateEntries {
                 let trimmed = entry.name.replacingOccurrences(of: ".savedState", with: "")
                 if matchesName(trimmed, meta: meta) {
-                    candidates.append((.httpAndState, "窗口状态快照", entry.path, true))
+                    candidates.append((.httpAndState, LSync("窗口状态快照", "Saved Window State"), entry.path, true))
                     claimedPaths.insert(entry.path)
                 }
             }
@@ -126,7 +126,7 @@ actor AppStorageScanner {
         }
 
         // 并发计算每个已安装 App 的所有组件大小
-        progress("正在并发计算各应用本体、沙盒容器与缓存占用...")
+        progress(LSync("正在并发计算各应用本体、沙盒容器与缓存占用...", "Calculating app bundles, containers & cache sizes..."))
         var records: [AppStorageRecord] = await withTaskGroup(of: AppStorageRecord?.self) { group in
             for item in workItems {
                 group.addTask {
@@ -142,7 +142,7 @@ actor AppStorageScanner {
         }
 
         // 扫描未认领的大体积残留目录（已卸载应用的孤儿数据，包含微信即使本体已删但容器仍在的情况！）
-        progress("正在排查已卸载应用的孤儿残留数据...")
+        progress(LSync("正在排查已卸载应用的孤儿残留数据...", "Detecting orphan leftovers from uninstalled apps..."))
         let orphanRecords = await scanOrphanResidue(
             containerEntries: containerEntries,
             appSupportEntries: appSupportEntries,
@@ -365,7 +365,7 @@ actor AppStorageScanner {
                 list.append(
                     AppDataComponent(
                         kind: .cache,
-                        label: "应用内部缓存 (\(folder))",
+                        label: LSync("应用内部缓存 (\(folder))", "Internal App Cache (\(folder))"),
                         path: subPath,
                         sizeBytes: size,
                         isSafeCache: true,
@@ -391,7 +391,7 @@ actor AppStorageScanner {
                 result.append(
                     AppDataComponent(
                         kind: .wechatMedia,
-                        label: "微信 4.x 聊天与文件总库 (xwechat_files)",
+                        label: LSync("微信 4.x 聊天与文件总库 (xwechat_files)", "WeChat 4.x Chat & Media Store (xwechat_files)"),
                         path: xwechatRoot,
                         sizeBytes: size,
                         isSafeCache: false,
@@ -411,9 +411,9 @@ actor AppStorageScanner {
                 for acc in accounts where acc.count >= 16 && !acc.hasPrefix(".") {
                     let accPath = (verPath as NSString).appendingPathComponent(acc)
                     let cacheTargets: [(String, String)] = [
-                        ("Message/MessageTemp", "微信临时消息缓存 (MessageTemp)"),
-                        ("FileStorage/Cache", "微信文件缓存 (Cache)"),
-                        ("WeApp", "微信小程序缓存 (WeApp)")
+                        ("Message/MessageTemp", LSync("微信临时消息缓存 (MessageTemp)", "WeChat Temp Cache (MessageTemp)")),
+                        ("FileStorage/Cache", LSync("微信文件缓存 (Cache)", "WeChat File Cache (Cache)")),
+                        ("WeApp", LSync("微信小程序缓存 (WeApp)", "WeChat Mini Program Cache (WeApp)"))
                     ]
                     for (rel, label) in cacheTargets {
                         let p = (accPath as NSString).appendingPathComponent(rel)
@@ -436,9 +436,9 @@ actor AppStorageScanner {
                     }
 
                     let mediaTargets: [(String, String)] = [
-                        ("FileStorage/File", "微信接收的文档与安装包 (File)"),
-                        ("FileStorage/Video", "微信接收的视频 (Video)"),
-                        ("FileStorage/Image", "微信聊天图片 (Image)")
+                        ("FileStorage/File", LSync("微信接收的文档与安装包 (File)", "WeChat Received Files (File)")),
+                        ("FileStorage/Video", LSync("微信接收的视频 (Video)", "WeChat Videos (Video)")),
+                        ("FileStorage/Image", LSync("微信聊天图片 (Image)", "WeChat Images (Image)"))
                     ]
                     for (rel, label) in mediaTargets {
                         let p = (accPath as NSString).appendingPathComponent(rel)
@@ -489,7 +489,7 @@ actor AppStorageScanner {
         for c in containerEntries where !claimedPaths.contains(c.path) {
             if isSystemOrIgnored(c.identifier) || isSystemOrIgnored(c.folderName) { continue }
             let isWeChat = c.identifier.lowercased().contains("xinwechat")
-            let name = isWeChat ? "微信 (WeChat · 残留容器)" : c.identifier
+            let name = isWeChat ? LSync("微信 (WeChat · 残留容器)", "WeChat (Orphan Container)") : c.identifier
             orphanCandidates.append((c.identifier.lowercased(), name, .sandboxContainer, c.path, false))
         }
 
@@ -515,7 +515,7 @@ actor AppStorageScanner {
                     var comps: [AppDataComponent] = [
                         AppDataComponent(
                             kind: cand.kind,
-                            label: "孤儿残留：\(cand.kind.rawValue)",
+                            label: LSync("孤儿残留：\(cand.kind.localizedTitle)", "Orphan Leftover: \(cand.kind.localizedTitle)"),
                             path: cand.path,
                             sizeBytes: size,
                             isSafeCache: cand.isSafeCache,

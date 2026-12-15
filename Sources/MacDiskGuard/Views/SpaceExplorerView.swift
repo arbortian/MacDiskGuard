@@ -3,15 +3,17 @@ import SwiftUI
 struct SpaceExplorerView: View {
     @Bindable var vm: AppViewModel
 
-    private let shortcuts: [(title: String, path: String)] = [
-        ("~/Library", "~/Library"),
-        ("Application Support", "~/Library/Application Support"),
-        ("Developer", "~/Library/Developer"),
-        ("用户主目录 (~)", "~"),
-        ("/Library", "/Library"),
-        ("AssetsV2", "/System/Library/AssetsV2"),
-        ("/Users/Shared", "/Users/Shared")
-    ]
+    private var shortcuts: [(title: String, path: String)] {
+        [
+            ("~/Library", "~/Library"),
+            ("Application Support", "~/Library/Application Support"),
+            ("Developer", "~/Library/Developer"),
+            (L("用户主目录 (~)", "Home (~)"), "~"),
+            ("/Library", "/Library"),
+            ("AssetsV2", "/System/Library/AssetsV2"),
+            ("/Users/Shared", "/Users/Shared")
+        ]
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,16 +25,16 @@ struct SpaceExplorerView: View {
             if vm.isExplorerLoading {
                 VStack(spacing: 12) {
                     ProgressView()
-                    Text("正在安全计算 \(vm.explorerPath) 下各子目录真实占用...")
+                    Text(L("正在安全计算 \(vm.explorerPath) 下各子目录真实占用...", "Calculating real disk usage inside \(vm.explorerPath)..."))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if vm.explorerNodes.isEmpty {
                 ContentUnavailableView(
-                    "空目录或无权访问",
+                    L("空目录或无权访问", "Empty Directory or No Permission"),
                     systemImage: "folder",
-                    description: Text("路径：\(vm.explorerPath)")
+                    description: Text(L("路径：", "Path: ") + vm.explorerPath)
                 )
             } else {
                 let maxSize = max(vm.explorerNodes.first?.sizeBytes ?? 1, 1)
@@ -72,7 +74,7 @@ struct SpaceExplorerView: View {
                         }
 
                         if node.isDirectory && !node.isSymlink {
-                            Button("下钻") {
+                            Button(L("下钻", "Open")) {
                                 Task { await vm.loadExplorerDirectory(node.path) }
                             }
                             .controlSize(.small)
@@ -84,7 +86,7 @@ struct SpaceExplorerView: View {
                             Image(systemName: "arrow.up.forward.square")
                         }
                         .buttonStyle(.borderless)
-                        .help("在 Finder 中打开")
+                        .help(L("在 Finder 中打开", "Reveal in Finder"))
                     }
                     .padding(.vertical, 4)
                     .contentShape(Rectangle())
@@ -107,7 +109,7 @@ struct SpaceExplorerView: View {
     private var shortcutBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                Text("常用入口：")
+                Text(L("常用入口：", "Shortcuts:"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 ForEach(shortcuts, id: \.path) { item in
@@ -128,7 +130,7 @@ struct SpaceExplorerView: View {
             Button {
                 Task { await vm.navigateExplorerUp() }
             } label: {
-                Label("上一级", systemImage: "chevron.left")
+                Label(L("上一级", "Up"), systemImage: "chevron.left")
             }
             .controlSize(.small)
             .disabled(vm.explorerPath == "/" || vm.isExplorerLoading)
@@ -140,13 +142,13 @@ struct SpaceExplorerView: View {
 
             Spacer()
 
-            Button("刷新") {
+            Button(L("刷新", "Refresh")) {
                 Task { await vm.loadExplorerDirectory(vm.explorerPath) }
             }
             .controlSize(.small)
             .disabled(vm.isExplorerLoading)
 
-            Button("在 Finder 中打开") {
+            Button(L("在 Finder 中打开", "Reveal in Finder")) {
                 vm.revealInFinder(vm.explorerPath)
             }
             .controlSize(.small)

@@ -30,7 +30,7 @@ struct OffloadView: View {
                     Text(banner.message)
                         .font(.callout)
                     Spacer()
-                    Button("关闭") { vm.offloadBanner = nil }
+                    Button(L("关闭", "Dismiss")) { vm.offloadBanner = nil }
                         .buttonStyle(.plain)
                         .foregroundStyle(.secondary)
                 }
@@ -54,16 +54,19 @@ struct OffloadView: View {
             if vm.isOffloadScanning && vm.offloadItems.isEmpty {
                 VStack(spacing: 12) {
                     ProgressView()
-                    Text("正在扫描内置盘工具链与外置盘软链状态...")
+                    Text(L("正在扫描内置盘工具链与外置盘软链状态...", "Scanning internal toolchains & external symlinks..."))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if vm.offloadItems.isEmpty {
                 ContentUnavailableView(
-                    "未检测到待迁移的大体积工具链",
+                    L("未检测到待迁移的大体积工具链", "No Large Toolchains Detected"),
                     systemImage: "externaldrive.badge.plus",
-                    description: Text("你可以点击右上角「添加自定义目录」选择任意大文件夹迁移到外置硬盘。")
+                    description: Text(L(
+                        "你可以点击右上角「添加自定义目录」选择任意大文件夹迁移到外置硬盘。",
+                        "Click \"Add Custom Folder\" above to offload any large directory to an external drive."
+                    ))
                 )
             } else {
                 List {
@@ -83,11 +86,11 @@ struct OffloadView: View {
                             }
                         } header: {
                             HStack {
-                                Label("可迁移至外置盘（当前占用内置盘）", systemImage: "internaldrive")
+                                Label(L("可迁移至外置盘（当前占用内置盘）", "Ready to Offload (Currently on Internal SSD)"), systemImage: "internaldrive")
                                     .font(.headline)
                                     .foregroundStyle(.orange)
                                 Spacer()
-                                Text("合计可腾出 \(ByteFormatter.string(vm.totalLocalOffloadableBytes))")
+                                Text(L("合计可腾出 \(ByteFormatter.string(vm.totalLocalOffloadableBytes))", "\(ByteFormatter.string(vm.totalLocalOffloadableBytes)) offloadable"))
                                     .font(.subheadline.monospacedDigit())
                                     .foregroundStyle(.secondary)
                             }
@@ -113,11 +116,11 @@ struct OffloadView: View {
                             }
                         } header: {
                             HStack {
-                                Label("已迁移到外置盘（软链接生效中）", systemImage: "link.circle.fill")
+                                Label(L("已迁移到外置盘（软链接生效中）", "Offloaded to External Drive (Active Symlinks)"), systemImage: "link.circle.fill")
                                     .font(.headline)
                                     .foregroundStyle(.teal)
                                 Spacer()
-                                Text("\(migratedItems.count) 项")
+                                Text(L("\(migratedItems.count) 项", "\(migratedItems.count) item(s)"))
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             }
@@ -144,12 +147,12 @@ struct OffloadView: View {
                 pendingMigrateItem = nil
             }
         }
-        .alert("确认彻底删除本地旧备份？", isPresented: Binding(
+        .alert(L("确认彻底删除本地旧备份？", "Permanently Delete Local Backup?"), isPresented: Binding(
             get: { pendingDeleteBackupItem != nil },
             set: { if !$0 { pendingDeleteBackupItem = nil } }
         )) {
-            Button("取消", role: .cancel) { pendingDeleteBackupItem = nil }
-            Button("彻底删除并释放空间", role: .destructive) {
+            Button(L("取消", "Cancel"), role: .cancel) { pendingDeleteBackupItem = nil }
+            Button(L("彻底删除并释放空间", "Delete & Reclaim Space"), role: .destructive) {
                 if let item = pendingDeleteBackupItem {
                     pendingDeleteBackupItem = nil
                     Task { await vm.deleteOffloadBackup(item) }
@@ -157,21 +160,27 @@ struct OffloadView: View {
             }
         } message: {
             if let item = pendingDeleteBackupItem {
-                Text("将删除 \(item.backupPath ?? "")，立刻释放 \(ByteFormatter.string(item.backupSizeBytes)) 内置盘空间。请确认对应的外置盘工具链已验证可用。")
+                Text(L(
+                    "将删除 \(item.backupPath ?? "")，立刻释放 \(ByteFormatter.string(item.backupSizeBytes)) 内置盘空间。请确认对应的外置盘工具链已验证可用。",
+                    "Deletes \(item.backupPath ?? "") and frees \(ByteFormatter.string(item.backupSizeBytes)) on your internal SSD immediately. Confirm your offloaded toolchain works properly first."
+                ))
             }
         }
         .sheet(item: $pendingRestoreItem) { item in
             VStack(alignment: .leading, spacing: 14) {
-                Text("确认将「\(item.title)」迁回内置盘？")
+                Text(L("确认将「\(item.title)」迁回内置盘？", "Restore \"\(item.title)\" to Internal SSD?"))
                     .font(.title3.bold())
-                Text("系统将使用 ditto 把外置盘文件完整拷回 \(item.localPath)，再替换掉符号链接（约需 \(ByteFormatter.string(item.migratedSizeBytes)) 内置盘空间）。")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                Toggle("迁回完成后自动删除外置盘上的副本", isOn: $removeExternalCopyOnRestore)
+                Text(L(
+                    "系统将使用 ditto 把外置盘文件完整拷回 \(item.localPath)，再替换掉符号链接（约需 \(ByteFormatter.string(item.migratedSizeBytes)) 内置盘空间）。",
+                    "Uses ditto to copy files back to \(item.localPath) and replaces the symlink (requires ~\(ByteFormatter.string(item.migratedSizeBytes)) free space)."
+                ))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                Toggle(L("迁回完成后自动删除外置盘上的副本", "Delete external drive copy after restore succeeds"), isOn: $removeExternalCopyOnRestore)
                 HStack {
                     Spacer()
-                    Button("取消", role: .cancel) { pendingRestoreItem = nil }
-                    Button("开始迁回") {
+                    Button(L("取消", "Cancel"), role: .cancel) { pendingRestoreItem = nil }
+                    Button(L("开始迁回", "Restore Now")) {
                         let removeCopy = removeExternalCopyOnRestore
                         pendingRestoreItem = nil
                         Task { await vm.restoreOffloadItemToInternal(item, removeExternalCopy: removeCopy) }
@@ -188,11 +197,14 @@ struct OffloadView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("外置盘无损迁移助手（Symlink）")
+                    Text(L("外置盘无损迁移助手（Symlink）", "Lossless External Drive Offload (Symlink)"))
                         .font(.headline)
-                    Text("使用 ditto 完整拷贝至外置盘并在原路径建立符号链接，原路径配置零改动")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Text(L(
+                        "使用 ditto 完整拷贝至外置盘并在原路径建立符号链接，原路径配置零改动",
+                        "Copies via ditto with integrity verification and creates a POSIX symlink — zero config changes needed"
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
 
                 Spacer()
@@ -200,7 +212,7 @@ struct OffloadView: View {
                 Button {
                     Task { await vm.addCustomOffloadDirectory() }
                 } label: {
-                    Label("添加自定义目录", systemImage: "folder.badge.plus")
+                    Label(L("添加自定义目录", "Add Custom Folder"), systemImage: "folder.badge.plus")
                 }
                 .controlSize(.small)
                 .disabled(vm.isOffloadWorking)
@@ -208,7 +220,7 @@ struct OffloadView: View {
                 Button {
                     Task { await vm.refreshOffloadItems() }
                 } label: {
-                    Label("刷新状态", systemImage: "arrow.clockwise")
+                    Label(L("刷新状态", "Refresh"), systemImage: "arrow.clockwise")
                 }
                 .controlSize(.small)
                 .disabled(vm.isOffloadScanning || vm.isOffloadWorking)
@@ -216,16 +228,22 @@ struct OffloadView: View {
 
             HStack(spacing: 14) {
                 if vm.overview.externalVolumes.isEmpty {
-                    Label("未检测到已挂载的外置硬盘，请先插上外置盘再点「刷新状态」", systemImage: "externaldrive.trianglebadge.exclamationmark")
-                        .font(.callout)
-                        .foregroundStyle(.orange)
+                    Label(
+                        L("未检测到已挂载的外置硬盘，请先插上外置盘再点「刷新状态」", "No external drive mounted. Connect an APFS/HFS+ drive and click Refresh."),
+                        systemImage: "externaldrive.trianglebadge.exclamationmark"
+                    )
+                    .font(.callout)
+                    .foregroundStyle(.orange)
                 } else {
-                    Text("目标外置盘：")
+                    Text(L("目标外置盘：", "Target Drive:"))
                         .font(.callout.weight(.medium))
-                    Picker("目标外置盘", selection: $vm.selectedExternalVolumePath) {
+                    Picker(L("目标外置盘", "Target Drive"), selection: $vm.selectedExternalVolumePath) {
                         ForEach(vm.overview.externalVolumes) { vol in
-                            Text("\(vol.name)（\(vol.fileSystemFormat) · 剩 \(ByteFormatter.string(vol.availableBytes))）")
-                                .tag(vol.path)
+                            Text(L(
+                                "\(vol.name)（\(vol.fileSystemFormat) · 剩 \(ByteFormatter.string(vol.availableBytes))）",
+                                "\(vol.name) (\(vol.fileSystemFormat) · \(ByteFormatter.string(vol.availableBytes)) free)"
+                            ))
+                            .tag(vol.path)
                         }
                     }
                     .labelsHidden()
@@ -233,11 +251,11 @@ struct OffloadView: View {
 
                     if let vol = vm.selectedExternalVolume {
                         if vol.supportsPosixSymlinks {
-                            Label("支持 POSIX 权限与软链", systemImage: "checkmark.seal.fill")
+                            Label(L("支持 POSIX 权限与软链", "POSIX Symlinks Supported"), systemImage: "checkmark.seal.fill")
                                 .font(.caption)
                                 .foregroundStyle(.green)
                         } else {
-                            Label("非 APFS/HFS+，不建议放开发工具链", systemImage: "exclamationmark.triangle.fill")
+                            Label(L("非 APFS/HFS+，不建议放开发工具链", "Not APFS/HFS+ — incompatible with symlinks"), systemImage: "exclamationmark.triangle.fill")
                                 .font(.caption)
                                 .foregroundStyle(.red)
                         }
@@ -246,7 +264,7 @@ struct OffloadView: View {
 
                 Spacer()
 
-                Toggle("先留本地备份再手动释放（推荐）", isOn: $vm.keepOffloadLocalBackup)
+                Toggle(L("先留本地备份再手动释放（推荐）", "Keep local .bak backup first (Recommended)"), isOn: $vm.keepOffloadLocalBackup)
                     .toggleStyle(.checkbox)
                     .font(.caption)
             }
@@ -278,12 +296,15 @@ private struct OffloadLocalRow: View {
                         .font(.body.weight(.semibold))
 
                     if !item.runningAppNames.isEmpty {
-                        Label("建议先退出: \(item.runningAppNames.joined(separator: ", "))", systemImage: "bolt.fill")
-                            .font(.caption2)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.red.opacity(0.14), in: Capsule())
-                            .foregroundStyle(.red)
+                        Label(
+                            L("建议先退出: \(item.runningAppNames.joined(separator: ", "))", "Quit first: \(item.runningAppNames.joined(separator: ", "))"),
+                            systemImage: "bolt.fill"
+                        )
+                        .font(.caption2)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.red.opacity(0.14), in: Capsule())
+                        .foregroundStyle(.red)
                     }
 
                     Spacer()
@@ -306,19 +327,19 @@ private struct OffloadLocalRow: View {
                     Spacer()
 
                     if let onRemoveCustom {
-                        Button("移出列表", role: .destructive, action: onRemoveCustom)
+                        Button(L("移出列表", "Remove"), role: .destructive, action: onRemoveCustom)
                             .font(.caption)
                             .buttonStyle(.borderless)
                     }
 
-                    Button("在 Finder 中打开", action: onReveal)
+                    Button(L("在 Finder 中打开", "Reveal in Finder"), action: onReveal)
                         .font(.caption)
                         .buttonStyle(.link)
 
                     Button {
                         onMigrate()
                     } label: {
-                        Label("一键迁移到外置盘", systemImage: "arrow.right.circle.fill")
+                        Label(L("一键迁移到外置盘", "Offload to Drive"), systemImage: "arrow.right.circle.fill")
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.teal)
@@ -359,7 +380,7 @@ private struct OffloadMigratedRow: View {
                     Text(item.title)
                         .font(.body.weight(.semibold))
 
-                    Text(targetInfo.available ? "外置盘已挂载" : "外置盘未挂载")
+                    Text(targetInfo.available ? L("外置盘已挂载", "Drive Mounted") : L("外置盘未挂载", "Drive Offline"))
                         .font(.caption2.weight(.semibold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -368,12 +389,12 @@ private struct OffloadMigratedRow: View {
 
                     Spacer()
 
-                    Text(targetInfo.available ? ByteFormatter.string(targetInfo.size) : "离线")
+                    Text(targetInfo.available ? ByteFormatter.string(targetInfo.size) : L("离线", "Offline"))
                         .font(.headline.monospacedDigit())
                         .foregroundStyle(targetInfo.available ? .primary : .secondary)
                 }
 
-                Text("软链指向：\(item.localPath)  →  \(targetInfo.path)")
+                Text(L("软链指向：", "Symlink: ") + "\(item.localPath)  →  \(targetInfo.path)")
                     .font(.caption2.monospaced())
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -382,41 +403,47 @@ private struct OffloadMigratedRow: View {
                     HStack(spacing: 8) {
                         Image(systemName: "archivebox.fill")
                             .foregroundStyle(.orange)
-                        Text("仍保留本地旧备份（占 \(ByteFormatter.string(item.backupSizeBytes))）。验证编译/插件正常后，点右侧「删除旧备份」即可真正释放内置盘空间！")
-                            .font(.caption)
+                        Text(L(
+                            "仍保留本地旧备份（占 \(ByteFormatter.string(item.backupSizeBytes))）。验证编译/插件正常后，点右侧「删除旧备份」即可真正释放内置盘空间！",
+                            "Local backup preserved (\(ByteFormatter.string(item.backupSizeBytes))). Verify your apps work properly, then click \"Delete Backup\" to reclaim internal SSD space!"
+                        ))
+                        .font(.caption)
                     }
                     .padding(8)
                     .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
                 }
 
                 HStack(spacing: 10) {
-                    Button("打开外置目录", action: onRevealTarget)
+                    Button(L("打开外置目录", "Reveal External"), action: onRevealTarget)
                         .font(.caption)
                         .buttonStyle(.link)
                         .disabled(!targetInfo.available)
 
-                    Button("查看软链位置", action: onRevealLocal)
+                    Button(L("查看软链位置", "Reveal Symlink"), action: onRevealLocal)
                         .font(.caption)
                         .buttonStyle(.link)
 
                     Spacer()
 
                     if item.backupPath != nil {
-                        Button("撤销并回滚", action: onRollback)
+                        Button(L("撤销并回滚", "Instant Rollback"), action: onRollback)
                             .controlSize(.small)
                             .disabled(isWorking)
 
                         Button {
                             onDeleteBackup()
                         } label: {
-                            Label("删除旧备份释放 \(ByteFormatter.string(item.backupSizeBytes))", systemImage: "trash.fill")
+                            Label(
+                                L("删除旧备份释放 \(ByteFormatter.string(item.backupSizeBytes))", "Delete Backup (\(ByteFormatter.string(item.backupSizeBytes)))"),
+                                systemImage: "trash.fill"
+                            )
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(.green)
                         .controlSize(.small)
                         .disabled(isWorking || !targetInfo.available)
                     } else {
-                        Button("迁回内置盘", action: onRestore)
+                        Button(L("迁回内置盘", "Restore to Internal"), action: onRestore)
                             .controlSize(.small)
                             .disabled(isWorking || !targetInfo.available)
                     }
@@ -442,18 +469,21 @@ private struct MigrateConfirmSheet: View {
                     .font(.largeTitle)
                     .foregroundStyle(.teal)
                 VStack(alignment: .leading) {
-                    Text("确认迁移「\(item.title)」")
+                    Text(L("确认迁移「\(item.title)」", "Confirm Offload: \"\(item.title)\""))
                         .font(.title3.bold())
-                    Text("大小约 \(ByteFormatter.string(item.localSizeBytes))")
+                    Text(L("大小约 \(ByteFormatter.string(item.localSizeBytes))", "Approx. \(ByteFormatter.string(item.localSizeBytes))"))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("源路径：\(item.localPath)")
-                Text("目标路径：\(dest)")
-                Text("执行步骤：ditto 完整拷贝 → 体积完整性校验 → 原目录改名备份 → 原位置创建符号链接")
+                Text(L("源路径：", "Source: ") + item.localPath)
+                Text(L("目标路径：", "Destination: ") + dest)
+                Text(L(
+                    "执行步骤：ditto 完整拷贝 → 体积完整性校验 → 原目录改名备份 → 原位置创建符号链接",
+                    "Pipeline: ditto copy → integrity verification → rename source to .bak → create POSIX symlink"
+                ))
             }
             .font(.caption.monospaced())
             .padding(12)
@@ -464,20 +494,26 @@ private struct MigrateConfirmSheet: View {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
-                    Text("检测到可能占用该工具链的应用正在运行（\(item.runningAppNames.joined(separator: ", "))），建议先停止编译或退出相关 IDE。")
-                        .font(.caption)
+                    Text(L(
+                        "检测到可能占用该工具链的应用正在运行（\(item.runningAppNames.joined(separator: ", "))），建议先停止编译或退出相关 IDE。",
+                        "Related apps currently running (\(item.runningAppNames.joined(separator: ", "))). Quit them before offloading."
+                    ))
+                    .font(.caption)
                 }
                 .padding(10)
                 .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
             }
 
-            Toggle("先保留原目录 .bak 备份（推荐：验证工具链可用后再一键删除备份释放空间）", isOn: $keepBackup)
-                .font(.callout)
+            Toggle(
+                L("先保留原目录 .bak 备份（推荐：验证工具链可用后再一键删除备份释放空间）", "Keep local .bak backup first (Recommended: delete after verifying symlink works)"),
+                isOn: $keepBackup
+            )
+            .font(.callout)
 
             HStack {
                 Spacer()
-                Button("取消", role: .cancel, action: onCancel)
-                Button("开始无损迁移", action: onConfirm)
+                Button(L("取消", "Cancel"), role: .cancel, action: onCancel)
+                Button(L("开始无损迁移", "Start Offload"), action: onConfirm)
                     .buttonStyle(.borderedProminent)
                     .tint(.teal)
             }

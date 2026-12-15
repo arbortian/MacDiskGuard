@@ -11,6 +11,19 @@ enum AppDataComponentKind: String, Codable, Hashable, Sendable {
     case httpAndState = "网络与状态缓存"
     case wechatMedia = "微信文件/视频"
 
+    var localizedTitle: String {
+        switch self {
+        case .appBundle: return LSync("App 本体", "App Bundle")
+        case .sandboxContainer: return LSync("沙盒容器", "Sandbox Container")
+        case .groupContainer: return LSync("共享容器", "Group Container")
+        case .applicationSupport: return LSync("应用数据", "App Support")
+        case .cache: return LSync("可清缓存", "Safe Cache")
+        case .logs: return LSync("运行日志", "Logs")
+        case .httpAndState: return LSync("网络与状态缓存", "HTTP & State")
+        case .wechatMedia: return LSync("微信文件/视频", "WeChat Media")
+        }
+    }
+
     var symbolName: String {
         switch self {
         case .appBundle: return "app.fill"

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 APP_NAME="MacDiskGuard"
-APP_VERSION="${APP_VERSION:-1.2.0}"
+APP_VERSION="${APP_VERSION:-1.3.0}"
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_BUNDLE="$ROOT_DIR/dist/${APP_NAME}.app"
 DMG_NAME="${APP_NAME}-${APP_VERSION}-Universal.dmg"

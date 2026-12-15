@@ -8,12 +8,30 @@ struct AppStorageView: View {
         case all = "全部"
         case installed = "已安装"
         case orphan = "已卸载残留"
+
+        @MainActor
+        var localizedTitle: String {
+            switch self {
+            case .all: return L("全部", "All")
+            case .installed: return L("已安装", "Installed")
+            case .orphan: return L("已卸载残留", "Leftovers")
+            }
+        }
     }
 
     enum SortMode: String, CaseIterable {
         case total = "按总占用"
         case data = "按数据量"
         case cache = "按可清缓存"
+
+        @MainActor
+        var localizedTitle: String {
+            switch self {
+            case .total: return L("按总占用", "Total Size")
+            case .data: return L("按数据量", "Data Size")
+            case .cache: return L("按可清缓存", "Safe Cache")
+            }
+        }
     }
 
     @State private var filterMode: FilterMode = .all
@@ -69,7 +87,7 @@ struct AppStorageView: View {
                     Text(banner.message)
                         .font(.callout)
                     Spacer()
-                    Button("关闭") { vm.appStorageBanner = nil }
+                    Button(L("关闭", "Dismiss")) { vm.appStorageBanner = nil }
                         .buttonStyle(.plain)
                         .foregroundStyle(.secondary)
                 }
@@ -88,9 +106,11 @@ struct AppStorageView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if filteredApps.isEmpty {
                 ContentUnavailableView(
-                    "没有匹配的应用记录",
+                    L("没有匹配的应用记录", "No Matching Applications"),
                     systemImage: "square.grid.2x2",
-                    description: Text(vm.appStorageRecords.isEmpty ? "点击右上角「重新扫描」分析各应用真实占用。" : "尝试切换筛选条件或清空搜索词。")
+                    description: Text(vm.appStorageRecords.isEmpty
+                                      ? L("点击右上角「重新扫描」分析各应用真实占用。", "Click \"Rescan\" to analyze true per-app storage.")
+                                      : L("尝试切换筛选条件或清空搜索词。", "Try switching filters or clearing the search box."))
                 )
             } else {
                 HSplitView {
@@ -101,7 +121,7 @@ struct AppStorageView: View {
                         appDetailPane(app)
                             .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
                     } else {
-                        ContentUnavailableView("请选择左侧应用查看拆解详情", systemImage: "sidebar.left")
+                        ContentUnavailableView(L("请选择左侧应用查看拆解详情", "Select an app to view its breakdown"), systemImage: "sidebar.left")
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
@@ -112,12 +132,12 @@ struct AppStorageView: View {
                 await vm.scanAppStorage()
             }
         }
-        .alert("确认仅清理缓存与日志？", isPresented: Binding(
+        .alert(L("确认仅清理缓存与日志？", "Clean Safe Caches & Logs Only?"), isPresented: Binding(
             get: { confirmCleanCacheApp != nil },
             set: { if !$0 { confirmCleanCacheApp = nil } }
         )) {
-            Button("取消", role: .cancel) { confirmCleanCacheApp = nil }
-            Button("移入废纸篓", role: .destructive) {
+            Button(L("取消", "Cancel"), role: .cancel) { confirmCleanCacheApp = nil }
+            Button(L("移入废纸篓", "Move to Trash"), role: .destructive) {
                 if let app = confirmCleanCacheApp {
                     confirmCleanCacheApp = nil
                     Task { await vm.cleanAppSafeCaches(app) }
@@ -125,15 +145,18 @@ struct AppStorageView: View {
             }
         } message: {
             if let app = confirmCleanCacheApp {
-                Text("将把「\(app.name)」的 \(app.safeCacheComponents.count) 项纯缓存/日志（共 \(ByteFormatter.string(app.safeCacheBytes))）移入废纸篓。不会删除 App 本体、登录状态和聊天记录。\(app.isRunning ? "\n\n⚠️ 注意：该应用当前正在运行，建议先退出后再清理。" : "")")
+                Text(L(
+                    "将把「\(app.name)」的 \(app.safeCacheComponents.count) 项纯缓存/日志（共 \(ByteFormatter.string(app.safeCacheBytes))）移入废纸篓。不会删除 App 本体、登录状态和聊天记录。\(app.isRunning ? "\n\n⚠️ 注意：该应用当前正在运行，建议先退出后再清理。" : "")",
+                    "Move \(app.safeCacheComponents.count) safe cache/log item(s) (\(ByteFormatter.string(app.safeCacheBytes))) for \"\(app.name)\" to Trash. App bundle, logins, and user data remain untouched.\(app.isRunning ? "\n\n⚠️ Note: This app is currently running. Quitting it first is recommended." : "")"
+                ))
             }
         }
-        .alert("确认清理已卸载应用残留？", isPresented: Binding(
+        .alert(L("确认清理已卸载应用残留？", "Remove Uninstalled App Leftovers?"), isPresented: Binding(
             get: { confirmCleanOrphanApp != nil },
             set: { if !$0 { confirmCleanOrphanApp = nil } }
         )) {
-            Button("取消", role: .cancel) { confirmCleanOrphanApp = nil }
-            Button("全部移入废纸篓", role: .destructive) {
+            Button(L("取消", "Cancel"), role: .cancel) { confirmCleanOrphanApp = nil }
+            Button(L("全部移入废纸篓", "Move All to Trash"), role: .destructive) {
                 if let app = confirmCleanOrphanApp {
                     confirmCleanOrphanApp = nil
                     Task { await vm.cleanOrphanAppResidue(app) }
@@ -141,29 +164,32 @@ struct AppStorageView: View {
             }
         } message: {
             if let app = confirmCleanOrphanApp {
-                Text("检测到「\(app.name)」的 App 本体已不存在，将把其后台残留数据（共 \(ByteFormatter.string(app.totalBytes))）移入废纸篓。若将来还需要恢复，可从废纸篓还原。")
+                Text(L(
+                    "检测到「\(app.name)」的 App 本体已不存在，将把其后台残留数据（共 \(ByteFormatter.string(app.totalBytes))）移入废纸篓。若将来还需要恢复，可从废纸篓还原。",
+                    "\"\(app.name)\" is no longer installed. Move its leftover data (\(ByteFormatter.string(app.totalBytes))) to Trash? You can still restore it from Trash later."
+                ))
             }
         }
     }
 
     private var topToolbar: some View {
         HStack(spacing: 10) {
-            Picker("筛选", selection: $filterMode) {
+            Picker(L("筛选", "Filter"), selection: $filterMode) {
                 ForEach(FilterMode.allCases, id: \.self) { mode in
-                    Text(mode.rawValue).tag(mode)
+                    Text(mode.localizedTitle).tag(mode)
                 }
             }
             .pickerStyle(.segmented)
-            .frame(width: 220)
+            .frame(width: 225)
 
-            Picker("排序", selection: $sortMode) {
+            Picker(L("排序", "Sort"), selection: $sortMode) {
                 ForEach(SortMode.allCases, id: \.self) { mode in
-                    Text(mode.rawValue).tag(mode)
+                    Text(mode.localizedTitle).tag(mode)
                 }
             }
-            .frame(width: 130)
+            .frame(width: 135)
 
-            TextField("搜索 App 名称 / 微信 / Bundle ID...", text: $searchText)
+            TextField(L("搜索 App 名称 / 微信 / Bundle ID...", "Search app name or Bundle ID..."), text: $searchText)
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 240)
 
@@ -180,7 +206,7 @@ struct AppStorageView: View {
                 if vm.isAppStorageScanning {
                     ProgressView().controlSize(.small)
                 } else {
-                    Label("重新扫描", systemImage: "arrow.clockwise")
+                    Label(L("重新扫描", "Rescan"), systemImage: "arrow.clockwise")
                 }
             }
             .controlSize(.small)
@@ -205,7 +231,7 @@ struct AppStorageView: View {
                             .lineLimit(1)
 
                         if !app.isInstalled {
-                            Text("残留")
+                            Text(L("残留", "Orphan"))
                                 .font(.caption2.weight(.semibold))
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
@@ -215,7 +241,7 @@ struct AppStorageView: View {
                             Circle()
                                 .fill(Color.green)
                                 .frame(width: 6, height: 6)
-                                .help("正在运行")
+                                .help(L("正在运行", "Running"))
                         }
 
                         Spacer()
@@ -224,7 +250,6 @@ struct AppStorageView: View {
                             .font(.subheadline.bold().monospacedDigit())
                     }
 
-                    // 分段占比条（蓝：本体，橙：数据，绿：可清缓存）
                     GeometryReader { geo in
                         let ratio = min(CGFloat(app.totalBytes) / CGFloat(maxBytes), 1.0)
                         let barWidth = max(8, geo.size.width * ratio)
@@ -244,7 +269,7 @@ struct AppStorageView: View {
 
                     HStack(spacing: 8) {
                         if app.safeCacheBytes > 1_000_000 {
-                            Text("可清缓存 \(ByteFormatter.string(app.safeCacheBytes))")
+                            Text(L("可清缓存 \(ByteFormatter.string(app.safeCacheBytes))", "Cache \(ByteFormatter.string(app.safeCacheBytes))"))
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(.green)
                         } else {
@@ -254,7 +279,7 @@ struct AppStorageView: View {
                                 .lineLimit(1)
                         }
                         Spacer()
-                        Text("\(app.components.count) 处目录")
+                        Text(L("\(app.components.count) 处目录", "\(app.components.count) locs"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -269,7 +294,6 @@ struct AppStorageView: View {
     private func appDetailPane(_ app: AppStorageRecord) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                // Header
                 HStack(spacing: 16) {
                     appIconView(for: app, size: 56)
 
@@ -278,14 +302,14 @@ struct AppStorageView: View {
                             Text(app.name)
                                 .font(.title2.bold())
                             if !app.isInstalled {
-                                Label("App 本体已卸载（孤儿残留）", systemImage: "exclamationmark.triangle.fill")
+                                Label(L("App 本体已卸载（孤儿残留）", "App Uninstalled (Orphan Data)"), systemImage: "exclamationmark.triangle.fill")
                                     .font(.caption.weight(.semibold))
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
                                     .background(Color.orange.opacity(0.18), in: Capsule())
                                     .foregroundStyle(.orange)
                             } else if app.isRunning {
-                                Label("运行中", systemImage: "bolt.fill")
+                                Label(L("运行中", "Running"), systemImage: "bolt.fill")
                                     .font(.caption.weight(.medium))
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
@@ -303,7 +327,10 @@ struct AppStorageView: View {
                                 Button {
                                     confirmCleanCacheApp = app
                                 } label: {
-                                    Label("一键清理缓存（\(ByteFormatter.string(app.safeCacheBytes))）", systemImage: "sparkles")
+                                    Label(
+                                        L("一键清理缓存（\(ByteFormatter.string(app.safeCacheBytes))）", "Clean Cache (\(ByteFormatter.string(app.safeCacheBytes)))"),
+                                        systemImage: "sparkles"
+                                    )
                                 }
                                 .buttonStyle(.borderedProminent)
                                 .tint(.green)
@@ -315,7 +342,10 @@ struct AppStorageView: View {
                                 Button(role: .destructive) {
                                     confirmCleanOrphanApp = app
                                 } label: {
-                                    Label("清理全部残留（\(ByteFormatter.string(app.totalBytes))）", systemImage: "trash")
+                                    Label(
+                                        L("清理全部残留（\(ByteFormatter.string(app.totalBytes))）", "Remove Leftovers (\(ByteFormatter.string(app.totalBytes)))"),
+                                        systemImage: "trash"
+                                    )
                                 }
                                 .buttonStyle(.borderedProminent)
                                 .tint(.orange)
@@ -324,7 +354,7 @@ struct AppStorageView: View {
                             }
 
                             if let bundlePath = app.appBundlePath {
-                                Button("定位 App 本体") {
+                                Button(L("定位 App 本体", "Reveal App")) {
                                     vm.revealInFinder(bundlePath)
                                 }
                                 .controlSize(.small)
@@ -335,22 +365,19 @@ struct AppStorageView: View {
                     Spacer()
                 }
 
-                // 3 项汇总卡片
                 HStack(spacing: 12) {
-                    summaryMiniCard(title: "真实总占用", value: ByteFormatter.string(app.totalBytes), color: .primary)
-                    summaryMiniCard(title: "App 本体", value: ByteFormatter.string(app.appBundleBytes), color: .blue)
-                    summaryMiniCard(title: "容器与业务数据", value: ByteFormatter.string(app.dataBytes), color: .orange)
-                    summaryMiniCard(title: "安全可清缓存", value: ByteFormatter.string(app.safeCacheBytes), color: .green)
+                    summaryMiniCard(title: L("真实总占用", "True Total"), value: ByteFormatter.string(app.totalBytes), color: .primary)
+                    summaryMiniCard(title: L("App 本体", "App Bundle"), value: ByteFormatter.string(app.appBundleBytes), color: .blue)
+                    summaryMiniCard(title: L("容器与业务数据", "Containers & Data"), value: ByteFormatter.string(app.dataBytes), color: .orange)
+                    summaryMiniCard(title: L("安全可清缓存", "Safe Cache"), value: ByteFormatter.string(app.safeCacheBytes), color: .green)
                 }
 
-                // 微信专项治理提示卡
                 if app.isWeChat {
                     wechatAdviceCard
                 }
 
-                // 组件明细
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("关联目录拆解明细（共 \(app.components.count) 项）")
+                    Text(L("关联目录拆解明细（共 \(app.components.count) 项）", "Associated Storage Locations (\(app.components.count))"))
                         .font(.headline)
 
                     ForEach(app.componentsSortedBySize) { comp in
@@ -366,7 +393,7 @@ struct AppStorageView: View {
                                     Text(comp.label)
                                         .font(.subheadline.weight(.semibold))
 
-                                    Text(comp.kind.rawValue)
+                                    Text(comp.kind.localizedTitle)
                                         .font(.caption2)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
@@ -374,7 +401,7 @@ struct AppStorageView: View {
                                         .foregroundStyle(comp.kind.tintColor)
 
                                     if comp.isSafeCache {
-                                        Text("可安全清理")
+                                        Text(L("可安全清理", "Safe to Clean"))
                                             .font(.caption2.weight(.medium))
                                             .foregroundStyle(.green)
                                     }
@@ -392,14 +419,14 @@ struct AppStorageView: View {
                                     .textSelection(.enabled)
 
                                 HStack(spacing: 10) {
-                                    Button("在 Finder 中打开") {
+                                    Button(L("在 Finder 中打开", "Reveal in Finder")) {
                                         vm.revealInFinder(comp.path)
                                     }
                                     .font(.caption)
                                     .buttonStyle(.link)
 
                                     if comp.isSafeCache {
-                                        Button("移入废纸篓") {
+                                        Button(L("移入废纸篓", "Move to Trash")) {
                                             Task { await vm.cleanSingleAppComponent(appName: app.name, component: comp) }
                                         }
                                         .font(.caption)
@@ -409,7 +436,7 @@ struct AppStorageView: View {
                                     }
 
                                     if comp.isArchivableMedia {
-                                        Button("归档备份到外置盘") {
+                                        Button(L("归档备份到外置盘", "Archive to External Drive")) {
                                             Task { await vm.archiveComponentToExternal(appName: app.name, component: comp) }
                                         }
                                         .font(.caption)
@@ -440,16 +467,25 @@ struct AppStorageView: View {
             HStack(spacing: 8) {
                 Image(systemName: "message.badge.filled.fill")
                     .foregroundStyle(.green)
-                Text("微信空间专项治理建议（防丢聊天记录 & 防沙盒报错）")
+                Text(L("微信空间专项治理建议（防丢聊天记录 & 防沙盒报错）", "WeChat Storage Safety Guide (Preserve Chat History & Sandbox)"))
                     .font(.subheadline.bold())
             }
-            Text("1. 先保底清缓存：点上方「一键清理缓存」或在微信「设置 → 通用 → 存储空间管理」清理缓存与小程序，绝不删文字聊天记录。")
-                .font(.caption)
-            Text("2. 历史大视频/文件：点击下方对应目录的「归档备份到外置盘」备份至外置 APFS 硬盘后，再在微信“存储空间管理”按群聊勾选清理原视频和文件。")
-                .font(.caption)
-            Text("3. ⚠️ 避坑提醒：App Store 沙盒版微信受 macOS Sandbox 限制，不要直接将整个 Containers/com.tencent.xinWeChat 软链接到外置盘，否则可能导致无法打开。")
-                .font(.caption)
-                .foregroundStyle(.orange)
+            Text(L(
+                "1. 先保底清缓存：点上方「一键清理缓存」或在微信「设置 → 通用 → 存储空间管理」清理缓存与小程序，绝不删文字聊天记录。",
+                "1. Clean caches first: Use \"Clean Cache\" above or WeChat Settings → General → Storage to clear caches & Mini Programs without losing chats."
+            ))
+            .font(.caption)
+            Text(L(
+                "2. 历史大视频/文件：点击下方对应目录的「归档备份到外置盘」备份至外置 APFS 硬盘后，再在微信“存储空间管理”按群聊勾选清理原视频和文件。",
+                "2. Large videos & files: Click \"Archive to External Drive\" below to safely back them up first, then prune old media inside WeChat."
+            ))
+            .font(.caption)
+            Text(L(
+                "3. ⚠️ 避坑提醒：App Store 沙盒版微信受 macOS Sandbox 限制，不要直接将整个 Containers/com.tencent.xinWeChat 软链接到外置盘，否则可能导致无法打开。",
+                "3. ⚠️ Sandbox Warning: Never symlink the entire Mac App Store WeChat container to an external drive, as macOS Sandbox may block launch."
+            ))
+            .font(.caption)
+            .foregroundStyle(.orange)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)

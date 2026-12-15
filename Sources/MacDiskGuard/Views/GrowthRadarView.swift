@@ -16,9 +16,12 @@ struct GrowthRadarView: View {
 
             if vm.snapshots.isEmpty {
                 ContentUnavailableView(
-                    "还没有空间快照",
+                    L("还没有空间快照", "No Snapshots Yet"),
                     systemImage: "chart.line.uptrend.xyaxis",
-                    description: Text("点击右上角「立即拍摄快照」建立基线；过一天或几天后再拍一次，即可精准对比谁在偷偷涨空间。")
+                    description: Text(L(
+                        "点击右上角「拍摄新快照」建立基线；过一天或几天后再拍一次，即可精准对比谁在偷偷涨空间。",
+                        "Click \"Capture Snapshot\" to establish a baseline. Take another snapshot later to pinpoint what is silently growing."
+                    ))
                 )
             } else if vm.snapshots.count == 1, let first = vm.snapshots.first {
                 ScrollView {
@@ -26,13 +29,16 @@ struct GrowthRadarView: View {
                         HStack(spacing: 10) {
                             Image(systemName: "info.circle.fill")
                                 .foregroundStyle(.blue)
-                            Text("已建立首份基线快照（\(Self.dateFormatter.string(from: first.timestamp))）。请过一段时间（如明天或几天后）再点击「拍摄新快照」，系统将自动计算每个目录的净增长量。")
-                                .font(.callout)
+                            Text(L(
+                                "已建立首份基线快照（\(Self.dateFormatter.string(from: first.timestamp))）。请过一段时间（如明天或几天后）再点击「拍摄新快照」，系统将自动计算每个目录的净增长量。",
+                                "Baseline snapshot captured (\(Self.dateFormatter.string(from: first.timestamp))). Capture another snapshot later to rank directory growth deltas."
+                            ))
+                            .font(.callout)
                         }
                         .padding(14)
                         .background(Color.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
 
-                        Text("当前监控目录基线大小")
+                        Text(L("当前监控目录基线大小", "Baseline Directory Sizes"))
                             .font(.headline)
 
                         ForEach(first.entries, id: \.path) { entry in
@@ -66,17 +72,20 @@ struct GrowthRadarView: View {
     private var headerBar: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("空间增长雷达")
+                Text(L("空间增长雷达", "Storage Growth Radar"))
                     .font(.headline)
-                Text("对比历史快照，一眼抓出过去几天往「系统数据」里塞垃圾的元凶")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(L(
+                    "对比历史快照，一眼抓出过去几天往「系统数据」里塞垃圾的元凶",
+                    "Compare directory snapshots over time to catch what is bloating your System Data"
+                ))
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
 
             Spacer()
 
             if vm.snapshots.count >= 2 {
-                Picker("对比基线", selection: $vm.selectedBaselineSnapshotID) {
+                Picker(L("对比基线", "Baseline"), selection: $vm.selectedBaselineSnapshotID) {
                     ForEach(Array(vm.snapshots.dropFirst())) { snap in
                         Text(Self.dateFormatter.string(from: snap.timestamp))
                             .tag(UUID?.some(snap.id))
@@ -91,7 +100,7 @@ struct GrowthRadarView: View {
                 if vm.isCapturingSnapshot {
                     ProgressView().controlSize(.small)
                 } else {
-                    Label("拍摄新快照", systemImage: "camera.metering.spot")
+                    Label(L("拍摄新快照", "Capture Snapshot"), systemImage: "camera.metering.spot")
                 }
             }
             .buttonStyle(.borderedProminent)
@@ -106,12 +115,12 @@ struct GrowthRadarView: View {
         return List {
             if let base = vm.baselineSnapshot, let latest = vm.latestSnapshot {
                 let totalDelta = latest.diskUsedBytes - base.diskUsedBytes
-                Section("磁盘总使用变化") {
+                Section(L("磁盘总使用变化", "Total Disk Usage Change")) {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("对比区间：\(Self.dateFormatter.string(from: base.timestamp)) → \(Self.dateFormatter.string(from: latest.timestamp))")
+                            Text(L("对比区间：", "Range: ") + "\(Self.dateFormatter.string(from: base.timestamp)) → \(Self.dateFormatter.string(from: latest.timestamp))")
                                 .font(.subheadline)
-                            Text("已用空间变化（正数为变大，负数为释放）")
+                            Text(L("已用空间变化（正数为变大，负数为释放）", "Used space delta (+ grew, − reclaimed)"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -124,7 +133,7 @@ struct GrowthRadarView: View {
                 }
             }
 
-            Section("目录增长排行（按增量降序）") {
+            Section(L("目录增长排行（按增量降序）", "Directory Growth Ranking")) {
                 ForEach(diffs) { item in
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {

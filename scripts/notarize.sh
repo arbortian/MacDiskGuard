@@ -9,14 +9,14 @@ set -euo pipefail
 #      --password "你的App专用密码（在 appleid.apple.com 生成）"
 #
 # 2. 运行公证并自动装订票据：
-#    ./scripts/notarize.sh dist/MacDiskGuard-1.2.0-Universal.dmg
+#    ./scripts/notarize.sh dist/MacDiskGuard-1.3.0-Universal.dmg
 
 DMG_PATH="${1:-}"
 PROFILE_NAME="${NOTARY_PROFILE:-MacDiskGuard-Notary}"
 
 if [[ -z "$DMG_PATH" || ! -f "$DMG_PATH" ]]; then
   echo "用法：$0 <DMG文件路径>"
-  echo "示例：$0 dist/MacDiskGuard-1.2.0-Universal.dmg"
+  echo "示例：$0 dist/MacDiskGuard-1.3.0-Universal.dmg"
   exit 1
 fi
 

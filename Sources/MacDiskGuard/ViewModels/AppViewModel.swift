@@ -13,6 +13,19 @@ enum SidebarTab: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    @MainActor
+    var localizedTitle: String {
+        switch self {
+        case .dashboard: return L("磁盘总览", "Overview")
+        case .cleaner: return L("专项清理", "Smart Clean")
+        case .appStorage: return L("应用空间", "App Storage")
+        case .offload: return L("外置盘迁移", "External Offload")
+        case .growthRadar: return L("增长雷达", "Growth Radar")
+        case .explorer: return L("空间透视", "Space Explorer")
+        case .auditLog: return L("清理日志", "Audit Log")
+        }
+    }
+
     var symbolName: String {
         switch self {
         case .dashboard: return "gauge.with.dots.needle.67percent"
@@ -40,7 +53,7 @@ final class AppViewModel {
     var items: [CleanItem] = []
     var isScanning: Bool = false
     var scanProgress: Double = 0
-    var scanStatusText: String = "点击“开始扫描”分析系统数据与可清理空间"
+    var scanStatusText: String = L("点击“开始扫描”分析系统数据与可清理空间", "Click \"Start Scan\" to analyze System Data & cleanable caches")
     var lastScanDate: Date?
 
     // 清理状态
@@ -73,7 +86,7 @@ final class AppViewModel {
     // 应用空间透视
     var appStorageRecords: [AppStorageRecord] = []
     var isAppStorageScanning: Bool = false
-    var appStorageScanStatus: String = "点击“扫描应用”汇总每个 App 的真实总占用"
+    var appStorageScanStatus: String = L("点击“扫描应用”汇总每个 App 的真实总占用", "Click \"Scan Apps\" to aggregate true per-app storage")
     var isAppStorageWorking: Bool = false
     var appStorageBanner: (succeeded: Bool, message: String)?
 
@@ -147,12 +160,58 @@ final class AppViewModel {
         items.filter { $0.category == category }.reduce(0) { $0 + $1.sizeBytes }
     }
 
+    // MARK: - 语言切换实时刷新
+    func refreshLocalizedStrings() {
+        let ruleMap = Dictionary(uniqueKeysWithValues: RuleCatalog.allRules().map { ($0.id, $0) })
+        for idx in items.indices {
+            if let rule = ruleMap[items[idx].id] {
+                items[idx] = CleanItem(
+                    id: items[idx].id,
+                    title: rule.title,
+                    category: items[idx].category,
+                    risk: items[idx].risk,
+                    action: items[idx].action,
+                    paths: items[idx].paths,
+                    sizeBytes: items[idx].sizeBytes,
+                    fileCount: items[idx].fileCount,
+                    description: rule.description,
+                    advice: rule.advice,
+                    runningAppNames: items[idx].runningAppNames,
+                    isSelected: items[idx].isSelected
+                )
+            }
+        }
+        if !isScanning {
+            if items.isEmpty {
+                scanStatusText = L("点击“开始扫描”分析系统数据与可清理空间", "Click \"Start Scan\" to analyze System Data & cleanable caches")
+            } else {
+                scanStatusText = L(
+                    "扫描完成，发现 \(items.count) 项占用（合计 \(ByteFormatter.string(totalScannedBytes))）",
+                    "Scan complete: found \(items.count) items (\(ByteFormatter.string(totalScannedBytes)) total)"
+                )
+            }
+        }
+        if !isAppStorageScanning {
+            if appStorageRecords.isEmpty {
+                appStorageScanStatus = L("点击“扫描应用”汇总每个 App 的真实总占用", "Click \"Scan Apps\" to aggregate true per-app storage")
+            } else {
+                appStorageScanStatus = L(
+                    "已汇总 \(appStorageRecords.count) 个应用（含 \(orphanAppCount) 个已卸载残留），合计 \(ByteFormatter.string(totalAppStorageBytes))",
+                    "Aggregated \(appStorageRecords.count) apps (\(orphanAppCount) uninstalled leftovers), \(ByteFormatter.string(totalAppStorageBytes)) total"
+                )
+            }
+        }
+        if !offloadItems.isEmpty && !isOffloadScanning {
+            Task { await refreshOffloadItems() }
+        }
+    }
+
     // MARK: - 扫描
     func startFullScan() async {
         guard !isScanning else { return }
         isScanning = true
         scanProgress = 0
-        scanStatusText = "正在并发扫描缓存、Xcode、应用数据与系统资产..."
+        scanStatusText = L("正在并发扫描缓存、Xcode、应用数据与系统资产...", "Scanning caches, Xcode, app data & system assets...")
         refreshDiskOverview()
 
         let rules = RuleCatalog.allRules()
@@ -162,7 +221,7 @@ final class AppViewModel {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.scanProgress = total > 0 ? Double(done) / Double(total) : 1.0
-                self.scanStatusText = "已扫描 \(done)/\(total)：\(label)"
+                self.scanStatusText = L("已扫描 \(done)/\(total)：\(label)", "Scanned \(done)/\(total): \(label)")
             }
         }
 
@@ -170,7 +229,10 @@ final class AppViewModel {
         self.lastScanDate = Date()
         self.isScanning = false
         self.scanProgress = 1.0
-        self.scanStatusText = "扫描完成，发现 \(results.count) 项占用（合计 \(ByteFormatter.string(totalScannedBytes))）"
+        self.scanStatusText = L(
+            "扫描完成，发现 \(results.count) 项占用（合计 \(ByteFormatter.string(totalScannedBytes))）",
+            "Scan complete: found \(results.count) items (\(ByteFormatter.string(totalScannedBytes)) total)"
+        )
 
         // 如果还没有任何增长快照，首次扫描完成后自动打一个基线快照
         if snapshots.isEmpty {
@@ -220,9 +282,15 @@ final class AppViewModel {
         isCleaning = false
 
         if isDryRun {
-            lastCleanBanner = "演练完成：共模拟 \(successCount) 项，预计释放 \(ByteFormatter.string(freedTotal))（未改动任何文件）"
+            lastCleanBanner = L(
+                "演练完成：共模拟 \(successCount) 项，预计释放 \(ByteFormatter.string(freedTotal))（未改动任何文件）",
+                "Dry run complete: simulated \(successCount) item(s), est. \(ByteFormatter.string(freedTotal)) recoverable (no files changed)"
+            )
         } else {
-            lastCleanBanner = "清理完成：成功处理 \(successCount)/\(targets.count) 项，释放 \(ByteFormatter.string(freedTotal))"
+            lastCleanBanner = L(
+                "清理完成：成功处理 \(successCount)/\(targets.count) 项，释放 \(ByteFormatter.string(freedTotal))",
+                "Cleanup complete: processed \(successCount)/\(targets.count) item(s), freed \(ByteFormatter.string(freedTotal))"
+            )
             await startFullScan()
         }
     }
@@ -304,7 +372,7 @@ final class AppViewModel {
 
     func addCustomOffloadDirectory() async {
         let panel = NSOpenPanel()
-        panel.title = "选择要迁移到外置盘的大目录"
+        panel.title = L("选择要迁移到外置盘的大目录", "Choose a large folder to offload to external drive")
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
@@ -317,7 +385,7 @@ final class AppViewModel {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let forbidden = ["/", "/System", "/Library", "/Applications", "/Users", home, "\(home)/Library"]
         if forbidden.contains(path) || path.hasPrefix("/Volumes/") || path.hasPrefix("/System/") {
-            offloadBanner = (false, "安全拦截：禁止将系统根目录或外置盘目录加入迁移列表。")
+            offloadBanner = (false, L("安全拦截：禁止将系统根目录或外置盘目录加入迁移列表。", "Blocked: cannot offload system root folders or external volume paths."))
             return
         }
 
@@ -332,13 +400,13 @@ final class AppViewModel {
 
     func migrateOffloadItem(_ item: OffloadItem) async {
         guard let volume = selectedExternalVolume else {
-            offloadBanner = (false, "未检测到已挂载的外置硬盘，请先连接外置盘后重试。")
+            offloadBanner = (false, L("未检测到已挂载的外置硬盘，请先连接外置盘后重试。", "No mounted external drive detected. Connect a drive and try again."))
             return
         }
         guard !isOffloadWorking else { return }
 
         isOffloadWorking = true
-        offloadWorkingText = "准备迁移 \(item.title)..."
+        offloadWorkingText = L("准备迁移 \(item.title)...", "Preparing to offload \(item.title)...")
         offloadBanner = nil
 
         let keepBackup = keepOffloadLocalBackup
@@ -353,7 +421,7 @@ final class AppViewModel {
         }
 
         await executor.recordCustomLog(
-            title: "外置盘迁移：\(result.title)",
+            title: L("外置盘迁移：\(result.title)", "External Offload: \(result.title)"),
             paths: [item.localPath],
             freedBytes: result.freedBytes,
             succeeded: result.succeeded,
@@ -369,7 +437,7 @@ final class AppViewModel {
     func deleteOffloadBackup(_ item: OffloadItem) async {
         guard !isOffloadWorking else { return }
         isOffloadWorking = true
-        offloadWorkingText = "正在删除本地旧备份释放空间..."
+        offloadWorkingText = L("正在删除本地旧备份释放空间...", "Deleting local backup to reclaim space...")
 
         let result = await offloadMigrator.deleteLocalBackup(item: item)
         await executor.recordCustomLog(
@@ -389,7 +457,7 @@ final class AppViewModel {
     func rollbackOffloadItem(_ item: OffloadItem) async {
         guard !isOffloadWorking else { return }
         isOffloadWorking = true
-        offloadWorkingText = "正在使用本地备份秒级回滚..."
+        offloadWorkingText = L("正在使用本地备份秒级回滚...", "Rolling back instantaneously from local backup...")
 
         let result = await offloadMigrator.rollbackUsingBackup(item: item)
         await executor.recordCustomLog(
@@ -409,7 +477,7 @@ final class AppViewModel {
     func restoreOffloadItemToInternal(_ item: OffloadItem, removeExternalCopy: Bool) async {
         guard !isOffloadWorking else { return }
         isOffloadWorking = true
-        offloadWorkingText = "准备迁回内置盘..."
+        offloadWorkingText = L("准备迁回内置盘...", "Preparing to restore to internal SSD...")
         refreshDiskOverview()
 
         let result = await offloadMigrator.restoreToInternal(
@@ -448,7 +516,7 @@ final class AppViewModel {
     func scanAppStorage() async {
         guard !isAppStorageScanning else { return }
         isAppStorageScanning = true
-        appStorageScanStatus = "正在扫描已安装应用与隐藏容器..."
+        appStorageScanStatus = L("正在扫描已安装应用与隐藏容器...", "Scanning installed apps & hidden containers...")
         refreshDiskOverview()
 
         let runningApps = ScannerEngine.currentRunningAppNames()
@@ -460,7 +528,10 @@ final class AppViewModel {
 
         appStorageRecords = results
         isAppStorageScanning = false
-        appStorageScanStatus = "已汇总 \(results.count) 个应用（含 \(orphanAppCount) 个已卸载残留），合计 \(ByteFormatter.string(totalAppStorageBytes))"
+        appStorageScanStatus = L(
+            "已汇总 \(results.count) 个应用（含 \(orphanAppCount) 个已卸载残留），合计 \(ByteFormatter.string(totalAppStorageBytes))",
+            "Aggregated \(results.count) apps (\(orphanAppCount) uninstalled leftovers), \(ByteFormatter.string(totalAppStorageBytes)) total"
+        )
     }
 
     /// 安全清理单个 App 的纯缓存/日志（默认移入废纸篓，不碰聊天记录与配置）
@@ -468,7 +539,7 @@ final class AppViewModel {
         let targets = app.safeCacheComponents
         guard !targets.isEmpty, !isAppStorageWorking else { return }
         await trashAppComponents(
-            title: "应用缓存清理：\(app.name)",
+            title: L("应用缓存清理：\(app.name)", "App Cache Cleanup: \(app.name)"),
             components: targets
         )
     }
@@ -479,7 +550,7 @@ final class AppViewModel {
         let targets = app.orphanCleanableComponents
         guard !targets.isEmpty else { return }
         await trashAppComponents(
-            title: "清理已卸载残留：\(app.name)",
+            title: L("清理已卸载残留：\(app.name)", "Clean Uninstalled Leftover: \(app.name)"),
             components: targets
         )
     }
@@ -536,11 +607,20 @@ final class AppViewModel {
         let succeeded = trashedCount > 0 || errors.isEmpty
         let message: String
         if errors.isEmpty {
-            message = "已安全移入废纸篓（\(trashedCount) 项），释放 \(ByteFormatter.string(freedTotal))。"
+            message = L(
+                "已安全移入废纸篓（\(trashedCount) 项），释放 \(ByteFormatter.string(freedTotal))。",
+                "Moved \(trashedCount) item(s) to Trash, freed \(ByteFormatter.string(freedTotal))."
+            )
         } else if trashedCount > 0 {
-            message = "已移入废纸篓 \(trashedCount) 项（释放 \(ByteFormatter.string(freedTotal))），部分文件被锁定已跳过：\(errors.prefix(2).joined(separator: "; "))"
+            message = L(
+                "已移入废纸篓 \(trashedCount) 项（释放 \(ByteFormatter.string(freedTotal))），部分文件被锁定已跳过：\(errors.prefix(2).joined(separator: "; "))",
+                "Moved \(trashedCount) item(s) to Trash (freed \(ByteFormatter.string(freedTotal))); skipped locked files: \(errors.prefix(2).joined(separator: "; "))"
+            )
         } else {
-            message = "清理失败（建议先退出该应用或授予完全磁盘访问权限）：\(errors.prefix(2).joined(separator: "; "))"
+            message = L(
+                "清理失败（建议先退出该应用或授予完全磁盘访问权限）：\(errors.prefix(2).joined(separator: "; "))",
+                "Cleanup failed (quit the app or grant Full Disk Access): \(errors.prefix(2).joined(separator: "; "))"
+            )
         }
 
         await executor.recordCustomLog(
@@ -559,7 +639,7 @@ final class AppViewModel {
     /// 把微信等大媒体目录归档备份到外置盘（仅复制归档，绝不直接删原文件，安全零风险）
     func archiveComponentToExternal(appName: String, component: AppDataComponent) async {
         guard let vol = selectedExternalVolume else {
-            appStorageBanner = (false, "未检测到已挂载的外置硬盘，请先连接外置盘后再归档。")
+            appStorageBanner = (false, L("未检测到已挂载的外置硬盘，请先连接外置盘后再归档。", "No mounted external drive detected. Connect a drive first."))
             return
         }
         guard !isAppStorageWorking else { return }
@@ -593,11 +673,14 @@ final class AppViewModel {
 
         let succeeded = result.0 == 0
         let msg = succeeded
-            ? "已归档备份到外置盘：\(destDir)（原文件完好保留；确认备份无误后可在微信“存储空间管理”中放心清理旧视频/文件）。"
-            : "归档失败：\(result.1.trimmingCharacters(in: .whitespacesAndNewlines))"
+            ? L(
+                "已归档备份到外置盘：\(destDir)（原文件完好保留；确认备份无误后可在微信“存储空间管理”中放心清理旧视频/文件）。",
+                "Archived to external drive: \(destDir) (originals preserved intact; once verified, clean old media inside the app)."
+            )
+            : L("归档失败：\(result.1.trimmingCharacters(in: .whitespacesAndNewlines))", "Archive failed: \(result.1.trimmingCharacters(in: .whitespacesAndNewlines))")
 
         await executor.recordCustomLog(
-            title: "外置盘归档：\(appName) · \(component.label)",
+            title: L("外置盘归档：\(appName) · \(component.label)", "External Archive: \(appName) · \(component.label)"),
             paths: [component.path, destDir],
             freedBytes: 0,
             succeeded: succeeded,

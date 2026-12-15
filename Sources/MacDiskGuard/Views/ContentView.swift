@@ -2,13 +2,14 @@ import SwiftUI
 
 struct ContentView: View {
     @Bindable var vm: AppViewModel
+    private let langManager = LanguageManager.shared
 
     var body: some View {
         NavigationSplitView {
             List(SidebarTab.allCases, selection: $vm.selectedTab) { tab in
                 Label {
                     HStack {
-                        Text(tab.rawValue)
+                        Text(tab.localizedTitle)
                         Spacer()
                         if tab == .cleaner && vm.safeCleanableBytes > 0 {
                             Text(ByteFormatter.string(vm.safeCleanableBytes))
@@ -18,7 +19,7 @@ struct ContentView: View {
                                 .background(Color.green.opacity(0.18), in: Capsule())
                                 .foregroundStyle(.green)
                         } else if tab == .appStorage && vm.orphanAppCount > 0 {
-                            Text("\(vm.orphanAppCount) 残留")
+                            Text(L("\(vm.orphanAppCount) 残留", "\(vm.orphanAppCount) orphan"))
                                 .font(.caption2.monospacedDigit())
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -38,7 +39,7 @@ struct ContentView: View {
                 }
                 .tag(tab)
             }
-            .navigationSplitViewColumnWidth(min: 185, ideal: 210)
+            .navigationSplitViewColumnWidth(min: 195, ideal: 220)
             .safeAreaInset(edge: .bottom) {
                 sidebarDiskFooter
             }
@@ -55,7 +56,7 @@ struct ContentView: View {
                         Text(banner)
                             .font(.callout)
                         Spacer()
-                        Button("关闭") {
+                        Button(L("关闭", "Dismiss")) {
                             vm.lastCleanBanner = nil
                         }
                         .buttonStyle(.plain)
@@ -89,6 +90,25 @@ struct ContentView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
+                Menu {
+                    ForEach(AppLanguage.allCases) { option in
+                        Button {
+                            langManager.selection = option
+                            vm.refreshLocalizedStrings()
+                        } label: {
+                            HStack {
+                                Text(option.menuTitle)
+                                if langManager.selection == option {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                    }
+                } label: {
+                    Label(langManager.isEnglish ? "EN" : "中文", systemImage: "globe")
+                }
+                .help(L("切换界面语言 (中文 / English)", "Switch language (English / 简体中文)"))
+
                 if vm.isScanning {
                     ProgressView(value: vm.scanProgress)
                         .frame(width: 90)
@@ -96,7 +116,7 @@ struct ContentView: View {
                 Button {
                     Task { await vm.startFullScan() }
                 } label: {
-                    Label(vm.isScanning ? "扫描中..." : "全面扫描", systemImage: "magnifyingglass")
+                    Label(vm.isScanning ? L("扫描中...", "Scanning...") : L("全面扫描", "Full Scan"), systemImage: "magnifyingglass")
                 }
                 .disabled(vm.isScanning || vm.isCleaning)
             }
@@ -115,14 +135,17 @@ struct ContentView: View {
         HStack(spacing: 10) {
             Image(systemName: "lock.trianglebadge.exclamationmark.fill")
                 .foregroundStyle(.orange)
-            Text("建议授予「完全磁盘访问权限」（若系统设置里已打开开关仍提示，请先 `-` 移除旧条目再重新添加并重启 App）。")
-                .font(.callout)
+            Text(L(
+                "建议授予「完全磁盘访问权限」（若系统设置里已打开开关仍提示，请先 `-` 移除旧条目再重新添加并重启 App）。",
+                "Grant Full Disk Access to scan protected Containers & System Data (if already enabled after an update, remove with `-`, re-add, and relaunch)."
+            ))
+            .font(.callout)
             Spacer()
-            Button("前往系统设置") {
+            Button(L("前往系统设置", "Open Settings")) {
                 vm.openFullDiskAccessSettings()
             }
             .controlSize(.small)
-            Button("刷新状态") {
+            Button(L("刷新状态", "Recheck")) {
                 vm.refreshDiskOverview()
             }
             .controlSize(.small)
@@ -139,7 +162,7 @@ struct ContentView: View {
                 Text(vm.overview.volumeName)
                     .font(.caption.weight(.semibold))
                 Spacer()
-                Text("剩 \(ByteFormatter.string(vm.overview.availableBytes))")
+                Text(L("剩 \(ByteFormatter.string(vm.overview.availableBytes))", "\(ByteFormatter.string(vm.overview.availableBytes)) free"))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(vm.overview.isCriticalSpace ? .red : (vm.overview.isLowSpace ? .orange : .secondary))
             }

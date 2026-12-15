@@ -59,7 +59,10 @@ actor CleanerExecutor {
                 freedBytes: item.sizeBytes,
                 isDryRun: true,
                 succeeded: true,
-                message: "[演练模式] 预计可释放 \(ByteFormatter.string(item.sizeBytes))，未修改任何磁盘文件。"
+                message: LSync(
+                    "[演练模式] 预计可释放 \(ByteFormatter.string(item.sizeBytes))，未修改任何磁盘文件。",
+                    "[Dry Run] Estimated \(ByteFormatter.string(item.sizeBytes)) recoverable. No files were modified."
+                )
             )
             appendAuditLog(entry)
             return entry
@@ -75,7 +78,7 @@ actor CleanerExecutor {
                 freedBytes: 0,
                 isDryRun: false,
                 succeeded: false,
-                message: "该项属于受保护/仅展示类型，已跳过删除。"
+                message: LSync("该项属于受保护/仅展示类型，已跳过删除。", "Protected / inspect-only item; skipped deletion.")
             )
             appendAuditLog(entry)
             return entry
@@ -145,11 +148,20 @@ actor CleanerExecutor {
         let succeeded = errors.isEmpty || trashedCount > 0
         let msg: String
         if errors.isEmpty {
-            msg = "已安全移入废纸篓（\(trashedCount) 项），释放 \(ByteFormatter.string(freed))。"
+            msg = LSync(
+                "已安全移入废纸篓（\(trashedCount) 项），释放 \(ByteFormatter.string(freed))。",
+                "Moved \(trashedCount) item(s) to Trash, freed \(ByteFormatter.string(freed))."
+            )
         } else if trashedCount > 0 {
-            msg = "已移入废纸篓 \(trashedCount) 项（释放 \(ByteFormatter.string(freed))），部分系统锁定文件已跳过：\(errors.prefix(2).joined(separator: "; "))"
+            msg = LSync(
+                "已移入废纸篓 \(trashedCount) 项（释放 \(ByteFormatter.string(freed))），部分系统锁定文件已跳过：\(errors.prefix(2).joined(separator: "; "))",
+                "Moved \(trashedCount) item(s) to Trash (freed \(ByteFormatter.string(freed))). Skipped locked files: \(errors.prefix(2).joined(separator: "; "))"
+            )
         } else {
-            msg = "清理失败：\(errors.prefix(2).joined(separator: "; "))"
+            msg = LSync(
+                "清理失败：\(errors.prefix(2).joined(separator: "; "))",
+                "Cleanup failed: \(errors.prefix(2).joined(separator: "; "))"
+            )
         }
 
         let entry = AuditLogEntry(
@@ -181,7 +193,7 @@ actor CleanerExecutor {
                 freedBytes: 0,
                 isDryRun: false,
                 succeeded: false,
-                message: "安全策略拦截：当前路径不在允许的提权白名单内。"
+                message: LSync("安全策略拦截：当前路径不在允许的提权白名单内。", "Blocked by safety policy: path is not in the admin whitelist.")
             )
             appendAuditLog(entry)
             return entry
@@ -207,8 +219,8 @@ actor CleanerExecutor {
             isDryRun: false,
             succeeded: result.exitCode == 0,
             message: result.exitCode == 0
-                ? "管理员授权清理完成，释放 \(ByteFormatter.string(freed))。"
-                : "管理员授权已取消或失败：\(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))"
+                ? LSync("管理员授权清理完成，释放 \(ByteFormatter.string(freed))。", "Admin cleanup completed, freed \(ByteFormatter.string(freed)).")
+                : LSync("管理员授权已取消或失败：\(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))", "Admin authorization cancelled or failed: \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
         )
         appendAuditLog(entry)
         return entry
@@ -231,8 +243,8 @@ actor CleanerExecutor {
 
         let succeeded = result.exitCode == 0
         let msg = succeeded
-            ? "已执行 `\(displayCommand)`，释放 \(ByteFormatter.string(freed))。"
-            : "执行 `\(displayCommand)` 失败：\(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))"
+            ? LSync("已执行 `\(displayCommand)`，释放 \(ByteFormatter.string(freed))。", "Ran `\(displayCommand)`, freed \(ByteFormatter.string(freed)).")
+            : LSync("执行 `\(displayCommand)` 失败：\(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))", "Failed `\(displayCommand)`: \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
 
         let entry = AuditLogEntry(
             id: UUID(),

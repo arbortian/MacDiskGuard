@@ -11,9 +11,12 @@ struct MenuBarView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(vm.overview.volumeName)
                         .font(.headline)
-                    Text("可用 \(ByteFormatter.string(vm.overview.availableBytes)) / \(ByteFormatter.string(vm.overview.totalBytes))")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                    Text(L(
+                        "可用 \(ByteFormatter.string(vm.overview.availableBytes)) / \(ByteFormatter.string(vm.overview.totalBytes))",
+                        "\(ByteFormatter.string(vm.overview.availableBytes)) free / \(ByteFormatter.string(vm.overview.totalBytes))"
+                    ))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text("\(Int(vm.overview.usedRatio * 100))%")
@@ -27,11 +30,11 @@ struct MenuBarView: View {
             Divider()
 
             if vm.items.isEmpty {
-                Text(vm.isScanning ? "正在扫描..." : "尚未扫描，点击下方开始检查")
+                Text(vm.isScanning ? L("正在扫描...", "Scanning...") : L("尚未扫描，点击下方开始检查", "Not scanned yet. Click Refresh below."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
-                Text("Top 3 占用大户")
+                Text(L("Top 3 占用大户", "Top 3 Consumers"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
 
@@ -50,14 +53,14 @@ struct MenuBarView: View {
             Divider()
 
             HStack {
-                Button("打开主窗口") {
+                Button(L("打开主窗口", "Open Window")) {
                     openWindow(id: "main")
                     NSApplication.shared.activate(ignoringOtherApps: true)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
 
-                Button(vm.isScanning ? "扫描中..." : "刷新扫描") {
+                Button(vm.isScanning ? L("扫描中...", "Scanning...") : L("刷新扫描", "Refresh")) {
                     Task { await vm.startFullScan() }
                 }
                 .controlSize(.small)
@@ -65,7 +68,7 @@ struct MenuBarView: View {
 
                 Spacer()
 
-                Button("退出") {
+                Button(L("退出", "Quit")) {
                     NSApplication.shared.terminate(nil)
                 }
                 .controlSize(.small)

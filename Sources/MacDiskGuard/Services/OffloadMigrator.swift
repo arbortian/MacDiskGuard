@@ -13,80 +13,97 @@ actor OffloadMigrator {
         self.customListURL = dir.appendingPathComponent("custom_offload_dirs.json")
     }
 
-    static let builtInCandidates: [OffloadCandidateConfig] = [
-        OffloadCandidateConfig(
-            id: "offload-espressif",
-            title: "ESP-IDF 工具链 (~/.espressif)",
-            localPath: "~/.espressif",
-            offloadFolderName: ".espressif",
-            description: "乐鑫 ESP32 编译工具链与 Python 虚拟环境。软链迁移后所有配置与 IDE 插件无感继续使用。",
-            relatedAppKeywords: ["Code", "Cursor", "Trae"],
-            isCustom: false
-        ),
-        OffloadCandidateConfig(
-            id: "offload-platformio",
-            title: "PlatformIO 嵌入式工具链 (~/.platformio)",
-            localPath: "~/.platformio",
-            offloadFolderName: ".platformio",
-            description: "PlatformIO 编译器、SDK 平台包与 penv 虚拟环境。迁移后可立刻释放 5+ GB 内置空间。",
-            relatedAppKeywords: ["Code", "Cursor", "Trae"],
-            isCustom: false
-        ),
-        OffloadCandidateConfig(
-            id: "offload-xcode-archives",
-            title: "Xcode 历史打包归档 (Archives)",
-            localPath: "~/Library/Developer/Xcode/Archives",
-            offloadFolderName: "Xcode-Archives",
-            description: "历史 App 归档包与 dSYM，极少频繁读取，非常适合冷迁移至外置盘。",
-            relatedAppKeywords: ["Xcode"],
-            isCustom: false
-        ),
-        OffloadCandidateConfig(
-            id: "offload-xcode-devicesupport",
-            title: "iOS 真机调试符号 (iOS DeviceSupport)",
-            localPath: "~/Library/Developer/Xcode/iOS DeviceSupport",
-            offloadFolderName: "Xcode-iOS-DeviceSupport",
-            description: "各版本 iPhone 真机符号表，常占 5~15 GB，迁移后连真机调试仍可正常读取。",
-            relatedAppKeywords: ["Xcode"],
-            isCustom: false
-        ),
-        OffloadCandidateConfig(
-            id: "offload-npm",
-            title: "npm 依赖缓存 (~/.npm)",
-            localPath: "~/.npm",
-            offloadFolderName: ".npm",
-            description: "Node.js npm 缓存目录，迁移后装包依然命中缓存且不占内置盘。",
-            relatedAppKeywords: [],
-            isCustom: false
-        ),
-        OffloadCandidateConfig(
-            id: "offload-cargo",
-            title: "Rust Cargo 工具链缓存 (~/.cargo)",
-            localPath: "~/.cargo",
-            offloadFolderName: ".cargo",
-            description: "Rust crate 源码与二进制缓存目录。",
-            relatedAppKeywords: [],
-            isCustom: false
-        ),
-        OffloadCandidateConfig(
-            id: "offload-gradle",
-            title: "Gradle 缓存 (~/.gradle)",
-            localPath: "~/.gradle",
-            offloadFolderName: ".gradle",
-            description: "Java / Android Gradle 依赖与 Wrapper 缓存。",
-            relatedAppKeywords: [],
-            isCustom: false
-        ),
-        OffloadCandidateConfig(
-            id: "offload-grok",
-            title: "Grok 本地目录 (~/.grok)",
-            localPath: "~/.grok",
-            offloadFolderName: ".grok",
-            description: "隐藏目录 ~/.grok 中的大体积本地数据。",
-            relatedAppKeywords: ["Grok"],
-            isCustom: false
-        )
-    ]
+    static func builtInCandidates() -> [OffloadCandidateConfig] {
+        [
+            OffloadCandidateConfig(
+                id: "offload-espressif",
+                title: LSync("ESP-IDF 工具链 (~/.espressif)", "ESP-IDF Toolchain (~/.espressif)"),
+                localPath: "~/.espressif",
+                offloadFolderName: ".espressif",
+                description: LSync(
+                    "乐鑫 ESP32 编译工具链与 Python 虚拟环境。软链迁移后所有配置与 IDE 插件无感继续使用。",
+                    "Espressif ESP32 toolchains & Python venv. Works seamlessly via symlink with all IDE plugins."
+                ),
+                relatedAppKeywords: ["Code", "Cursor", "Trae"],
+                isCustom: false
+            ),
+            OffloadCandidateConfig(
+                id: "offload-platformio",
+                title: LSync("PlatformIO 嵌入式工具链 (~/.platformio)", "PlatformIO Toolchain (~/.platformio)"),
+                localPath: "~/.platformio",
+                offloadFolderName: ".platformio",
+                description: LSync(
+                    "PlatformIO 编译器、SDK 平台包与 penv 虚拟环境。迁移后可立刻释放 5+ GB 内置空间。",
+                    "PlatformIO compilers, SDKs, and penv. Offload via symlink to free 5+ GB immediately."
+                ),
+                relatedAppKeywords: ["Code", "Cursor", "Trae"],
+                isCustom: false
+            ),
+            OffloadCandidateConfig(
+                id: "offload-xcode-archives",
+                title: LSync("Xcode 历史打包归档 (Archives)", "Xcode Archives"),
+                localPath: "~/Library/Developer/Xcode/Archives",
+                offloadFolderName: "Xcode-Archives",
+                description: LSync(
+                    "历史 App 归档包与 dSYM，极少频繁读取，非常适合冷迁移至外置盘。",
+                    "Historical .xcarchive builds and dSYMs — rarely accessed, ideal for cold external storage."
+                ),
+                relatedAppKeywords: ["Xcode"],
+                isCustom: false
+            ),
+            OffloadCandidateConfig(
+                id: "offload-xcode-devicesupport",
+                title: LSync("iOS 真机调试符号 (iOS DeviceSupport)", "iOS DeviceSupport Symbols"),
+                localPath: "~/Library/Developer/Xcode/iOS DeviceSupport",
+                offloadFolderName: "Xcode-iOS-DeviceSupport",
+                description: LSync(
+                    "各版本 iPhone 真机符号表，常占 5~15 GB，迁移后连真机调试仍可正常读取。",
+                    "iOS device debug symbols (often 5–15 GB). Xcode continues debugging seamlessly via symlink."
+                ),
+                relatedAppKeywords: ["Xcode"],
+                isCustom: false
+            ),
+            OffloadCandidateConfig(
+                id: "offload-npm",
+                title: LSync("npm 依赖缓存 (~/.npm)", "npm Package Cache (~/.npm)"),
+                localPath: "~/.npm",
+                offloadFolderName: ".npm",
+                description: LSync(
+                    "Node.js npm 缓存目录，迁移后装包依然命中缓存且不占内置盘。",
+                    "Node.js npm cache; keeps cache hits without consuming internal SSD space."
+                ),
+                relatedAppKeywords: [],
+                isCustom: false
+            ),
+            OffloadCandidateConfig(
+                id: "offload-cargo",
+                title: LSync("Rust Cargo 工具链缓存 (~/.cargo)", "Rust Cargo Cache (~/.cargo)"),
+                localPath: "~/.cargo",
+                offloadFolderName: ".cargo",
+                description: LSync("Rust crate 源码与二进制缓存目录。", "Rust crate sources and binary cache directory."),
+                relatedAppKeywords: [],
+                isCustom: false
+            ),
+            OffloadCandidateConfig(
+                id: "offload-gradle",
+                title: LSync("Gradle 缓存 (~/.gradle)", "Gradle Cache (~/.gradle)"),
+                localPath: "~/.gradle",
+                offloadFolderName: ".gradle",
+                description: LSync("Java / Android Gradle 依赖与 Wrapper 缓存。", "Java / Android Gradle dependencies and wrapper cache."),
+                relatedAppKeywords: [],
+                isCustom: false
+            ),
+            OffloadCandidateConfig(
+                id: "offload-grok",
+                title: LSync("Grok 本地目录 (~/.grok)", "Grok Local Data (~/.grok)"),
+                localPath: "~/.grok",
+                offloadFolderName: ".grok",
+                description: LSync("隐藏目录 ~/.grok 中的大体积本地数据。", "Large local data inside hidden ~/.grok directory."),
+                relatedAppKeywords: ["Grok"],
+                isCustom: false
+            )
+        ]
+    }
 
     func loadCustomCandidates() -> [OffloadCandidateConfig] {
         guard let data = try? Data(contentsOf: customListURL),
@@ -108,10 +125,10 @@ actor OffloadMigrator {
 
         let config = OffloadCandidateConfig(
             id: "custom-\(UUID().uuidString.prefix(8))",
-            title: "\(name)（自定义目录）",
+            title: LSync("\(name)（自定义目录）", "\(name) (Custom Folder)"),
             localPath: expanded,
             offloadFolderName: "custom-\(name)",
-            description: "用户手动添加的外置盘软链迁移目录。",
+            description: LSync("用户手动添加的外置盘软链迁移目录。", "User-added directory for symlink offloading to an external drive."),
             relatedAppKeywords: [],
             isCustom: true
         )
@@ -132,7 +149,7 @@ actor OffloadMigrator {
 
     /// 扫描所有候选目录的本地/已迁移/备份状态
     func inspectAll(runningApps: [String]) async -> [OffloadItem] {
-        let allConfigs = Self.builtInCandidates + loadCustomCandidates()
+        let allConfigs = Self.builtInCandidates() + loadCustomCandidates()
 
         return await withTaskGroup(of: (Int, OffloadItem?).self) { group in
             for (idx, cfg) in allConfigs.enumerated() {
@@ -252,7 +269,7 @@ actor OffloadMigrator {
         let sourcePath = item.localPath
 
         guard case .local(let sourceBytes) = item.status else {
-            return OffloadResult(succeeded: false, title: item.title, message: "该目录当前不在本地或已经迁移。", freedBytes: 0)
+            return OffloadResult(succeeded: false, title: item.title, message: LSync("该目录当前不在本地或已经迁移。", "Directory is not local or already offloaded."), freedBytes: 0)
         }
 
         // 1. 校验外置盘格式与空间
@@ -260,7 +277,10 @@ actor OffloadMigrator {
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "外置盘「\(volume.name)」格式为 \(volume.fileSystemFormat)，不支持 POSIX 权限/软链接，请改选 APFS 或 HFS+ 磁盘。",
+                message: LSync(
+                    "外置盘「\(volume.name)」格式为 \(volume.fileSystemFormat)，不支持 POSIX 权限/软链接，请改选 APFS 或 HFS+ 磁盘。",
+                    "Volume \"\(volume.name)\" uses \(volume.fileSystemFormat), which does not support POSIX symlinks. Please select an APFS or HFS+ volume."
+                ),
                 freedBytes: 0
             )
         }
@@ -270,7 +290,10 @@ actor OffloadMigrator {
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "外置盘「\(volume.name)」可用空间不足（需要至少 \(ByteFormatter.string(requiredSpace))）。",
+                message: LSync(
+                    "外置盘「\(volume.name)」可用空间不足（需要至少 \(ByteFormatter.string(requiredSpace))）。",
+                    "Insufficient free space on \"\(volume.name)\" (requires at least \(ByteFormatter.string(requiredSpace)))."
+                ),
                 freedBytes: 0
             )
         }
@@ -283,7 +306,10 @@ actor OffloadMigrator {
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "已存在旧备份目录 \(backupPath)，请先删除旧备份或回滚后再迁移。",
+                message: LSync(
+                    "已存在旧备份目录 \(backupPath)，请先删除旧备份或回滚后再迁移。",
+                    "A previous backup exists at \(backupPath). Delete or roll back the old backup first."
+                ),
                 freedBytes: 0
             )
         }
@@ -292,7 +318,10 @@ actor OffloadMigrator {
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "外置盘目标路径已存在：\(destPath)。为防止覆盖已有数据，已中止迁移，请先检查该目录。",
+                message: LSync(
+                    "外置盘目标路径已存在：\(destPath)。为防止覆盖已有数据，已中止迁移，请先检查该目录。",
+                    "Destination already exists: \(destPath). Aborted to prevent overwriting existing data."
+                ),
                 freedBytes: 0
             )
         }
@@ -303,39 +332,51 @@ actor OffloadMigrator {
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "无法在外置盘创建目录 \(offloadRoot)：\(error.localizedDescription)",
+                message: LSync(
+                    "无法在外置盘创建目录 \(offloadRoot)：\(error.localizedDescription)",
+                    "Failed to create folder \(offloadRoot): \(error.localizedDescription)"
+                ),
                 freedBytes: 0
             )
         }
 
         // 2. 使用 ditto 完整拷贝（保留权限、内部软链接、扩展属性）
-        statusCallback("正在使用 ditto 完整拷贝 \(item.title) 到 \(volume.name)（约 \(ByteFormatter.string(sourceBytes))），请勿拔出外置盘...")
+        statusCallback(LSync(
+            "正在使用 ditto 完整拷贝 \(item.title) 到 \(volume.name)（约 \(ByteFormatter.string(sourceBytes))），请勿拔出外置盘...",
+            "Copying \(item.title) to \(volume.name) via ditto (~\(ByteFormatter.string(sourceBytes))). Do not eject the drive..."
+        ))
         let copyResult = runProcess(executable: "/usr/bin/ditto", arguments: [sourcePath, destPath])
         guard copyResult.exitCode == 0 else {
             try? fm.removeItem(atPath: destPath)
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "拷贝失败（原目录完好无损）：\(copyResult.stderr.trimmingCharacters(in: .whitespacesAndNewlines))",
+                message: LSync(
+                    "拷贝失败（原目录完好无损）：\(copyResult.stderr.trimmingCharacters(in: .whitespacesAndNewlines))",
+                    "Copy failed (source intact): \(copyResult.stderr.trimmingCharacters(in: .whitespacesAndNewlines))"
+                ),
                 freedBytes: 0
             )
         }
 
         // 3. 校验拷贝结果完整性
-        statusCallback("拷贝完成，正在校验外置盘文件完整性...")
+        statusCallback(LSync("拷贝完成，正在校验外置盘文件完整性...", "Copy finished. Verifying integrity on external drive..."))
         let destMeasurement = ScannerEngine.measurePath(destPath)
         guard destMeasurement.fileCount > 0, destMeasurement.sizeBytes >= Int64(Double(sourceBytes) * 0.90) else {
             try? fm.removeItem(atPath: destPath)
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "完整性校验未通过（外置盘体积异常偏小），已自动回滚并保留原目录。",
+                message: LSync(
+                    "完整性校验未通过（外置盘体积异常偏小），已自动回滚并保留原目录。",
+                    "Integrity check failed (destination size too small). Rolled back automatically; source intact."
+                ),
                 freedBytes: 0
             )
         }
 
         // 4. 原子切换：原目录改名为 .macdiskguard.bak，然后建立软链接
-        statusCallback("正在切换为符号链接...")
+        statusCallback(LSync("正在切换为符号链接...", "Swapping directory with symlink..."))
         do {
             try fm.moveItem(atPath: sourcePath, toPath: backupPath)
         } catch {
@@ -343,7 +384,10 @@ actor OffloadMigrator {
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "重命名原目录失败（可能有进程正在占用，请退出相关 IDE 后重试）：\(error.localizedDescription)",
+                message: LSync(
+                    "重命名原目录失败（可能有进程正在占用，请退出相关 IDE 后重试）：\(error.localizedDescription)",
+                    "Failed to rename source folder (quit related apps/IDEs and retry): \(error.localizedDescription)"
+                ),
                 freedBytes: 0
             )
         }
@@ -351,13 +395,15 @@ actor OffloadMigrator {
         do {
             try fm.createSymbolicLink(atPath: sourcePath, withDestinationPath: destPath)
         } catch {
-            // 软链创建失败，立即把原目录改回
             try? fm.moveItem(atPath: backupPath, toPath: sourcePath)
             try? fm.removeItem(atPath: destPath)
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "创建符号链接失败，已自动恢复原目录：\(error.localizedDescription)",
+                message: LSync(
+                    "创建符号链接失败，已自动恢复原目录：\(error.localizedDescription)",
+                    "Failed to create symlink (source restored): \(error.localizedDescription)"
+                ),
                 freedBytes: 0
             )
         }
@@ -367,24 +413,33 @@ actor OffloadMigrator {
             return OffloadResult(
                 succeeded: true,
                 title: item.title,
-                message: "已迁移到 \(destPath) 并建立软链接！原目录已暂存为备份（验证工具链正常后，点「删除旧备份」即可立即释放 \(ByteFormatter.string(sourceBytes))）。",
+                message: LSync(
+                    "已迁移到 \(destPath) 并建立软链接！原目录已暂存为备份（验证工具链正常后，点「删除旧备份」即可立即释放 \(ByteFormatter.string(sourceBytes))）。",
+                    "Offloaded to \(destPath) with symlink! Local backup kept — click \"Delete Backup\" after verifying to free \(ByteFormatter.string(sourceBytes))."
+                ),
                 freedBytes: 0
             )
         } else {
-            statusCallback("正在删除本地旧备份以释放内置盘空间...")
+            statusCallback(LSync("正在删除本地旧备份以释放内置盘空间...", "Removing local backup to free internal SSD space..."))
             do {
                 try fm.removeItem(atPath: backupPath)
                 return OffloadResult(
                     succeeded: true,
                     title: item.title,
-                    message: "迁移完成！已链接至 \(destPath)，并删除本地备份，成功释放 \(ByteFormatter.string(sourceBytes))。",
+                    message: LSync(
+                        "迁移完成！已链接至 \(destPath)，并删除本地备份，成功释放 \(ByteFormatter.string(sourceBytes))。",
+                        "Offload complete! Symlinked to \(destPath) and removed local backup, freeing \(ByteFormatter.string(sourceBytes))."
+                    ),
                     freedBytes: sourceBytes
                 )
             } catch {
                 return OffloadResult(
                     succeeded: true,
                     title: item.title,
-                    message: "软链接已生效，但自动删除旧备份失败（可稍后手动点「删除旧备份」）：\(error.localizedDescription)",
+                    message: LSync(
+                        "软链接已生效，但自动删除旧备份失败（可稍后手动点「删除旧备份」）：\(error.localizedDescription)",
+                        "Symlink active, but removing local backup failed (use \"Delete Backup\" later): \(error.localizedDescription)"
+                    ),
                     freedBytes: 0
                 )
             }
@@ -394,13 +449,13 @@ actor OffloadMigrator {
     /// 删除已验证无误的本地 .macdiskguard.bak 备份，真正释放内置盘空间
     func deleteLocalBackup(item: OffloadItem) -> OffloadResult {
         guard let backupPath = item.backupPath else {
-            return OffloadResult(succeeded: false, title: item.title, message: "没有找到待删除的本地备份。", freedBytes: 0)
+            return OffloadResult(succeeded: false, title: item.title, message: LSync("没有找到待删除的本地备份。", "No local backup found to delete."), freedBytes: 0)
         }
         guard case .migrated(_, let available, _) = item.status, available else {
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "安全拦截：外置盘目标当前未挂载或软链异常，禁止删除本地备份！",
+                message: LSync("安全拦截：外置盘目标当前未挂载或软链异常，禁止删除本地备份！", "Blocked: external target is offline or symlink broken. Local backup preserved!"),
                 freedBytes: 0
             )
         }
@@ -410,15 +465,15 @@ actor OffloadMigrator {
             try FileManager.default.removeItem(atPath: backupPath)
             return OffloadResult(
                 succeeded: true,
-                title: "\(item.title)（清理迁移旧备份）",
-                message: "已彻底删除本地旧备份，内置盘成功释放 \(ByteFormatter.string(size))！",
+                title: LSync("\(item.title)（清理迁移旧备份）", "\(item.title) (Delete Offload Backup)"),
+                message: LSync("已彻底删除本地旧备份，内置盘成功释放 \(ByteFormatter.string(size))！", "Deleted local backup and freed \(ByteFormatter.string(size)) on internal SSD!"),
                 freedBytes: size
             )
         } catch {
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "删除本地备份失败：\(error.localizedDescription)",
+                message: LSync("删除本地备份失败：\(error.localizedDescription)", "Failed to delete local backup: \(error.localizedDescription)"),
                 freedBytes: 0
             )
         }
@@ -428,7 +483,7 @@ actor OffloadMigrator {
     func rollbackUsingBackup(item: OffloadItem) -> OffloadResult {
         let fm = FileManager.default
         guard let backupPath = item.backupPath, fm.fileExists(atPath: backupPath) else {
-            return OffloadResult(succeeded: false, title: item.title, message: "本地备份已不存在，请使用「迁回内置盘」。", freedBytes: 0)
+            return OffloadResult(succeeded: false, title: item.title, message: LSync("本地备份已不存在，请使用「迁回内置盘」。", "No local backup exists; use \"Restore to Internal\" instead."), freedBytes: 0)
         }
 
         var externalTarget: String? = nil
@@ -444,15 +499,15 @@ actor OffloadMigrator {
             }
             return OffloadResult(
                 succeeded: true,
-                title: "\(item.title)（撤销迁移回滚）",
-                message: "已秒级恢复原内置盘目录并移除符号链接。",
+                title: LSync("\(item.title)（撤销迁移回滚）", "\(item.title) (Instant Rollback)"),
+                message: LSync("已秒级恢复原内置盘目录并移除符号链接。", "Instantly restored original internal directory and removed symlink."),
                 freedBytes: 0
             )
         } catch {
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "回滚失败：\(error.localizedDescription)",
+                message: LSync("回滚失败：\(error.localizedDescription)", "Rollback failed: \(error.localizedDescription)"),
                 freedBytes: 0
             )
         }
@@ -467,7 +522,7 @@ actor OffloadMigrator {
     ) async -> OffloadResult {
         let fm = FileManager.default
         guard case .migrated(let targetPath, let available, let targetBytes) = item.status, available else {
-            return OffloadResult(succeeded: false, title: item.title, message: "外置盘未挂载或目标目录不可读，无法迁回。", freedBytes: 0)
+            return OffloadResult(succeeded: false, title: item.title, message: LSync("外置盘未挂载或目标目录不可读，无法迁回。", "External drive is not mounted or target unreadable."), freedBytes: 0)
         }
 
         let needed = targetBytes + 2_000_000_000
@@ -475,7 +530,7 @@ actor OffloadMigrator {
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "内置盘剩余空间不足（迁回至少需要 \(ByteFormatter.string(needed)) 空间）。",
+                message: LSync("内置盘剩余空间不足（迁回至少需要 \(ByteFormatter.string(needed)) 空间）。", "Insufficient internal SSD space (needs at least \(ByteFormatter.string(needed)))."),
                 freedBytes: 0
             )
         }
@@ -483,19 +538,19 @@ actor OffloadMigrator {
         let tempRestorePath = item.localPath + ".macdiskguard.restoring"
         try? fm.removeItem(atPath: tempRestorePath)
 
-        statusCallback("正在从外置盘拷回 \(item.title)（约 \(ByteFormatter.string(targetBytes))）...")
+        statusCallback(LSync("正在从外置盘拷回 \(item.title)（约 \(ByteFormatter.string(targetBytes))）...", "Restoring \(item.title) from external drive (~\(ByteFormatter.string(targetBytes)))..."))
         let copyResult = runProcess(executable: "/usr/bin/ditto", arguments: [targetPath, tempRestorePath])
         guard copyResult.exitCode == 0 else {
             try? fm.removeItem(atPath: tempRestorePath)
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "拷回失败：\(copyResult.stderr.trimmingCharacters(in: .whitespacesAndNewlines))",
+                message: LSync("拷回失败：\(copyResult.stderr.trimmingCharacters(in: .whitespacesAndNewlines))", "Restore copy failed: \(copyResult.stderr.trimmingCharacters(in: .whitespacesAndNewlines))"),
                 freedBytes: 0
             )
         }
 
-        statusCallback("正在替换符号链接为本地目录...")
+        statusCallback(LSync("正在替换符号链接为本地目录...", "Replacing symlink with restored local folder..."))
         do {
             try fm.removeItem(atPath: item.localPath)
             try fm.moveItem(atPath: tempRestorePath, toPath: item.localPath)
@@ -504,15 +559,15 @@ actor OffloadMigrator {
             }
             return OffloadResult(
                 succeeded: true,
-                title: "\(item.title)（迁回内置盘）",
-                message: "已成功迁回内置盘：\(item.localPath)。",
+                title: LSync("\(item.title)（迁回内置盘）", "\(item.title) (Restored to Internal)"),
+                message: LSync("已成功迁回内置盘：\(item.localPath)。", "Successfully restored to internal SSD: \(item.localPath)."),
                 freedBytes: 0
             )
         } catch {
             return OffloadResult(
                 succeeded: false,
                 title: item.title,
-                message: "替换本地目录失败：\(error.localizedDescription)",
+                message: LSync("替换本地目录失败：\(error.localizedDescription)", "Failed to replace symlink: \(error.localizedDescription)"),
                 freedBytes: 0
             )
         }

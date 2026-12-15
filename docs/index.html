@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MacDiskGuard — macOS 系统数据透视、应用空间治理与外置盘迁移工具</title>
-  <meta name="description" content="专为 macOS 打造的免费开源磁盘治理工具。透视系统数据大户、按 App 汇总真实占用与残留、分级安全清理、一键将大体积工具链无损迁移至外置硬盘。支持 Apple Silicon 与 Intel，已通过 Apple 官方公证。" />
+  <title>MacDiskGuard — macOS System Data Inspector, App Storage Governance &amp; External Drive Offload</title>
+  <meta name="description" content="Free, open-source native macOS SwiftUI utility to diagnose System Data bloat, inspect per-app storage & uninstalled leftovers, clean safely, and offload heavy toolchains to external APFS drives. Apple Notarized Universal Binary." />
   <link rel="icon" type="image/png" href="icon.png" />
   <style>
     :root {
@@ -90,7 +90,7 @@
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 28px;
+      gap: 26px;
       font-size: 14px;
       color: var(--text-muted);
     }
@@ -101,6 +101,34 @@
       display: flex;
       align-items: center;
       gap: 10px;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: rgba(230, 190, 99, 0.22);
+      color: var(--gold);
     }
 
     .btn {
@@ -182,11 +210,11 @@
     }
 
     h1 {
-      font-size: clamp(34px, 5.4vw, 58px);
+      font-size: clamp(34px, 5.2vw, 56px);
       font-weight: 700;
       letter-spacing: -0.03em;
       line-height: 1.15;
-      max-width: 820px;
+      max-width: 860px;
       margin: 0 auto 20px;
     }
 
@@ -199,7 +227,7 @@
     .hero-sub {
       font-size: clamp(16px, 2vw, 19px);
       color: var(--text-muted);
-      max-width: 680px;
+      max-width: 700px;
       margin: 0 auto 34px;
     }
 
@@ -218,7 +246,7 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 16px;
+      gap: 14px;
       margin-bottom: 52px;
     }
 
@@ -246,13 +274,11 @@
     }
 
     /* Sections */
-    section {
-      padding: 84px 0;
-    }
+    section { padding: 84px 0; }
 
     .section-head {
       text-align: center;
-      max-width: 680px;
+      max-width: 700px;
       margin: 0 auto 48px;
     }
 
@@ -506,7 +532,6 @@
   </style>
 </head>
 <body>
-  <!-- 顶部导航 -->
   <header class="nav">
     <div class="container nav-inner">
       <a href="#" class="brand">
@@ -514,231 +539,229 @@
         <span>MacDiskGuard</span>
       </a>
       <nav class="nav-links">
-        <a href="#why">痛点对比</a>
-        <a href="#features">核心功能</a>
-        <a href="#apps">应用空间</a>
-        <a href="#trust">安全与校验</a>
-        <a href="#faq">常见问题</a>
+        <a href="#why" data-i18n="nav_why">Why It Matters</a>
+        <a href="#features" data-i18n="nav_features">Features</a>
+        <a href="#apps" data-i18n="nav_apps">App Storage</a>
+        <a href="#trust" data-i18n="nav_trust">Security</a>
+        <a href="#faq" data-i18n="nav_faq">FAQ</a>
       </nav>
       <div class="nav-actions">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
+          <button class="lang-btn" id="btn-zh" onclick="setLang('zh')">中文</button>
+        </div>
         <a class="btn btn-ghost" href="https://github.com/arbortian/MacDiskGuard" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn btn-gold" href="https://github.com/arbortian/MacDiskGuard/releases/latest/download/MacDiskGuard-1.2.0-Universal.dmg">免费下载</a>
+        <a class="btn btn-gold" href="https://github.com/arbortian/MacDiskGuard/releases/latest/download/MacDiskGuard-1.3.0-Universal.dmg" data-i18n="nav_download">Free Download</a>
       </div>
     </div>
   </header>
 
   <main>
-    <!-- Hero -->
     <section class="hero">
       <div class="container">
-        <img class="hero-icon" src="icon.png" alt="MacDiskGuard 图标" />
+        <img class="hero-icon" src="icon.png" alt="MacDiskGuard Icon" />
         <div class="pill">
           <span class="pill-dot"></span>
-          <span>v1.2.0 已发布 · Apple Silicon &amp; Intel 通用 · 通过 Apple 官方公证</span>
+          <span data-i18n="hero_pill">v1.3.0 Out Now · Universal (Apple Silicon &amp; Intel) · Apple Notarized · EN / 中文</span>
         </div>
 
-        <h1>
-          揪出吞噬 Mac 硬盘的<br />
-          <span class="text-gold-gradient">「系统数据」真正元凶</span>
+        <h1 data-i18n-html="hero_title">
+          Unmask What’s Eating Your Mac’s<br />
+          <span class="text-gold-gradient">Mysterious “System Data”</span>
         </h1>
 
-        <p class="hero-sub">
-          专为 macOS 打造的原生 SwiftUI 免费开源磁盘治理工具。不止于清缓存：透视每个 App 的隐藏占用、揪出已卸载残留、将 10GB+ 开发工具链无损迁移到外置硬盘。
+        <p class="hero-sub" data-i18n="hero_sub">
+          A free, open-source native SwiftUI storage guardian for macOS. Go beyond basic cache cleaners: inspect true per-app footprints, catch uninstalled leftovers, and offload 10GB+ dev toolchains to external APFS drives losslessly.
         </p>
 
         <div class="hero-cta">
-          <a class="btn btn-gold btn-lg" href="https://github.com/arbortian/MacDiskGuard/releases/latest/download/MacDiskGuard-1.2.0-Universal.dmg">
-            ⬇️ 下载通用安装包（3.4 MB）
+          <a class="btn btn-gold btn-lg" href="https://github.com/arbortian/MacDiskGuard/releases/latest/download/MacDiskGuard-1.3.0-Universal.dmg" data-i18n="hero_cta_dl">
+            ⬇️ Download Universal DMG
           </a>
-          <a class="btn btn-ghost btn-lg" href="https://github.com/arbortian/MacDiskGuard/releases/latest" target="_blank" rel="noopener">
-            查看更新日志
+          <a class="btn btn-ghost btn-lg" href="https://github.com/arbortian/MacDiskGuard/releases/latest" target="_blank" rel="noopener" data-i18n="hero_cta_notes">
+            Release Notes
           </a>
-          <a class="btn btn-ghost btn-lg" href="https://github.com/arbortian/MacDiskGuard" target="_blank" rel="noopener">
-            ⭐ GitHub 开源仓库
+          <a class="btn btn-ghost btn-lg" href="https://github.com/arbortian/MacDiskGuard" target="_blank" rel="noopener" data-i18n="hero_cta_gh">
+            ⭐ View on GitHub
           </a>
         </div>
 
         <div class="hero-meta">
-          <span>支持 macOS 14.0+</span>
+          <span data-i18n="meta_os">macOS 14.0+</span>
           <span>·</span>
-          <span>Apple Silicon (M1–M4) &amp; Intel</span>
+          <span data-i18n="meta_arch">Apple Silicon (M1–M4) &amp; Intel</span>
           <span>·</span>
-          <span>Developer ID 签名 + Apple 公证</span>
+          <span data-i18n="meta_notary">Developer ID Signed &amp; Apple Notarized</span>
           <span>·</span>
-          <span>MIT 协议永久免费</span>
+          <span data-i18n="meta_mit">MIT Open Source</span>
         </div>
 
         <div class="hero-shot-wrap">
-          <img class="hero-shot" src="screenshots/dashboard.png" alt="MacDiskGuard 磁盘总览界面" />
+          <img class="hero-shot" src="screenshots/dashboard.png" alt="MacDiskGuard Storage Overview" />
         </div>
       </div>
     </section>
 
-    <!-- 为什么普通清理工具不好使 -->
     <section id="why">
       <div class="container">
         <div class="section-head">
           <div class="section-kicker">Why MacDiskGuard</div>
-          <h2>为什么普通清缓存软件救不了你的 256GB Mac？</h2>
-          <p>我们把真实 Mac 上不断膨胀的「系统数据」彻底拆开，专治传统清理工具扫不到、不敢删、治标不治本的顽疾。</p>
+          <h2 data-i18n="why_title">Why ordinary cache cleaners can’t save a 256 GB Mac</h2>
+          <p data-i18n="why_sub">We dissected real-world macOS "System Data" bloat and built targeted tools for the gigabytes traditional cleaners miss or dare not touch.</p>
         </div>
 
         <div class="grid-3">
           <div class="card">
             <div class="card-badge">🔍</div>
-            <h3>Caches 只有几十 MB，大头藏在深处</h3>
-            <p>真正撑爆系统数据的往往是 iOS 模拟器运行时、AI IDE（Cursor / Trae / Doubao）膨胀库、升级残留与系统诊断日志，MacDiskGuard 精准分类直击大户。</p>
+            <h3 data-i18n="why1_t">Caches are tiny; real hogs hide deeper</h3>
+            <p data-i18n="why1_p">The real culprits behind System Data are iOS Simulator runtimes, AI IDE databases (Cursor / VS Code / Trae), macOS upgrade leftovers, and Unified Logging diagnostics.</p>
           </div>
 
           <div class="card">
             <div class="card-badge">🧩</div>
-            <h3>删了 App，几十 GB 数据还在后台躺着</h3>
-            <p>把应用拖进废纸篓后，沙盒容器（Containers）与应用支持数据往往纹丝不动。MacDiskGuard 自动解析 UUID 容器归属，一键揪出已卸载孤儿残留。</p>
+            <h3 data-i18n="why2_t">Deleting an .app leaves GBs behind</h3>
+            <p data-i18n="why2_p">Dragging an app to Trash rarely removes its sandbox Containers or Application Support folders. MacDiskGuard resolves UUID container metadata to catch every orphan leftover.</p>
           </div>
 
           <div class="card">
             <div class="card-badge">💾</div>
-            <h3>开发工具链不能删，但可以无损搬家</h3>
-            <p>像 <code>~/.espressif</code>、<code>~/.platformio</code>、Xcode Archives 动辄占 10~20 GB。内置 <code>ditto</code> 校验迁移 + 符号链接挂回，外置 APFS 盘秒变扩展空间。</p>
+            <h3 data-i18n="why3_t">Don’t delete heavy toolchains — offload them</h3>
+            <p data-i18n-html="why3_p">Folders like <code>~/.espressif</code>, <code>~/.platformio</code>, <code>Xcode Archives</code>, and <code>~/.cargo</code> easily eat 10–20 GB. Move them via verified <code>ditto</code> copy + POSIX symlink onto an external APFS drive.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 应用空间重点展示 -->
     <section id="apps">
       <div class="container">
         <div class="showcase">
           <div>
             <div class="section-kicker">App Storage Governance</div>
-            <h2 style="font-size: clamp(24px, 3vw, 34px); margin-bottom: 12px; letter-spacing: -0.02em;">
-              按单个 App 拆解真实占用，连「微信」也能安全瘦身
+            <h2 style="font-size: clamp(24px, 3vw, 34px); margin-bottom: 12px; letter-spacing: -0.02em;" data-i18n="apps_title">
+              True per-app footprints across 7 macOS locations
             </h2>
-            <p style="color: var(--text-muted); font-size: 15px;">
-              将分散在 macOS 7 处目录的本体、沙盒容器、共享容器、Application Support、Caches 与日志自动归并到对应 App 头上。
+            <p style="color: var(--text-muted); font-size: 15px;" data-i18n="apps_sub">
+              Automatically aggregates each app’s bundle, Sandbox Containers, Group Containers, Application Support, Caches, Logs, and HTTPStorages into one clear breakdown.
             </p>
             <ul class="showcase-list">
-              <li><span class="check">✓</span><span><strong>一键仅清缓存：</strong>只把纯缓存与日志移入废纸篓，不碰账号登录态与聊天记录。</span></li>
-              <li><span class="check">✓</span><span><strong>已卸载残留检测：</strong>自动识别本体已删的孤儿目录，标橙提醒一键回收。</span></li>
-              <li><span class="check">✓</span><span><strong>微信专项治理：</strong>区分缓存/小程序与大视频文件，支持历史媒体归档到外置盘，并规避沙盒软链风险。</span></li>
-              <li><span class="check">✓</span><span><strong>运行态保护：</strong>检测目标应用是否正在运行，防止写入冲突损坏数据库。</span></li>
+              <li><span class="check">✓</span><span data-i18n-html="apps_li1"><strong>One-Click Safe Cache Clean:</strong> Sends only caches and logs to Trash — logins, configs, and chat histories stay untouched.</span></li>
+              <li><span class="check">✓</span><span data-i18n-html="apps_li2"><strong>Orphan Residue Detection:</strong> Flags leftover containers from already-uninstalled apps for instant cleanup.</span></li>
+              <li><span class="check">✓</span><span data-i18n-html="apps_li3"><strong>Messaging &amp; WeChat Safety:</strong> Separates caches from large media/files, supports external drive archiving, and guards against sandbox symlink breakage.</span></li>
+              <li><span class="check">✓</span><span data-i18n-html="apps_li4"><strong>Running-App Guard:</strong> Detects active processes before cleaning to protect open SQLite databases.</span></li>
             </ul>
           </div>
           <div>
-            <img src="screenshots/app-storage.png" alt="MacDiskGuard 应用空间透视界面" />
+            <img src="screenshots/app-storage.png" alt="MacDiskGuard App Storage View" />
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 六大核心模块 -->
     <section id="features">
       <div class="container">
         <div class="section-head">
           <div class="section-kicker">Core Features</div>
-          <h2>六大模块，从排查到治理一步到位</h2>
-          <p>原生 Swift + SwiftUI 编写，无 Electron 臃肿运行时，常驻菜单栏几乎零资源占用。</p>
+          <h2 data-i18n="feat_title">Six modules from diagnosis to permanent relief</h2>
+          <p data-i18n="feat_sub">Built in 100% native Swift &amp; SwiftUI — zero Electron bloat, whisper-quiet in your menu bar, and instant English / 简体中文 switching.</p>
         </div>
 
         <div class="grid-3">
           <div class="card">
             <div class="card-badge">📊</div>
-            <h3>磁盘总览 &amp; 菜单栏守护</h3>
-            <p>顶部菜单栏实时显示主盘剩余空间，低于安全阈值自动预警，随时点开查看 Top 占用大户。</p>
+            <h3 data-i18n="f1_t">Overview &amp; Menu Bar Monitor</h3>
+            <p data-i18n="f1_p">Live free-space indicator in the macOS menu bar with low-space alerts and instant access to your top storage hogs.</p>
           </div>
           <div class="card">
             <div class="card-badge">🧹</div>
-            <h3>三级风险分级清理</h3>
-            <p>严格区分 🟢安全清理 / 🟡建议确认 / 🔴受保护仅展示，内置演练模式（Dry Run），默认移入废纸篓可撤销。</p>
+            <h3 data-i18n="f2_t">3-Tier Risk-Graded Cleanup</h3>
+            <p data-i18n="f2_p">Strict Safe / Review / Protected tiers, built-in Dry Run simulation mode, and Trash-first deletion so every cleanup is undoable.</p>
           </div>
           <div class="card">
             <div class="card-badge">📈</div>
-            <h3>空间增长雷达</h3>
-            <p>定期记录关键目录轻量快照，对比 1 天 / 3 天 / 7 天净增长排行，彻底抓出不断吐垃圾的罪魁祸首。</p>
+            <h3 data-i18n="f3_t">Storage Growth Radar</h3>
+            <p data-i18n="f3_p">Capture lightweight directory snapshots and compare 1-day, 3-day, or 7-day net deltas to catch silent background disk eaters.</p>
           </div>
           <div class="card">
             <div class="card-badge">🔗</div>
-            <h3>外置盘无损迁移</h3>
-            <p>校验 APFS/HFS+ 文件系统，<code>ditto</code> 完整拷贝并保留本地备份，验证工具正常后再一键释放空间，支持随时回滚。</p>
+            <h3 data-i18n="f4_t">Lossless External Offload</h3>
+            <p data-i18n-html="f4_p">Verifies APFS/HFS+ POSIX support, copies via <code>ditto</code> with integrity verification, keeps a local <code>.bak</code> safety copy, and supports instant rollback.</p>
           </div>
           <div class="card">
             <div class="card-badge">🗂️</div>
-            <h3>系统数据透视镜</h3>
-            <p>逐层下钻查看目录真实块占用；强制单卷边界与硬链接去重，跳过虚拟文件系统，扫描极速不卡死。</p>
+            <h3 data-i18n="f5_t">Space Explorer</h3>
+            <p data-i18n="f5_p">Drill down into hidden macOS directories with strict single-volume boundaries, virtual-FS skipping, and hardlink deduplication.</p>
           </div>
           <div class="card">
             <div class="card-badge">🧾</div>
-            <h3>全流程清理审计日志</h3>
-            <p>每一次演练、废纸篓清理、外置盘迁移与回滚操作均有完整记录与释放统计，清得明明白白。</p>
+            <h3 data-i18n="f6_t">Full Cleanup Audit Log</h3>
+            <p data-i18n="f6_p">Every dry run, Trash cleanup, symlink offload, and rollback is logged locally with exact paths and bytes reclaimed.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 安全与透明度 -->
     <section id="trust">
       <div class="container">
         <div class="trust-box">
           <div class="section-kicker">Security &amp; Transparency</div>
-          <h2 style="font-size: clamp(24px, 3vw, 32px); margin-bottom: 8px;">安全透明，你的磁盘数据只属于你</h2>
-          <p style="color: var(--text-muted); font-size: 15px;">
-            系统清理工具必须把安全放在第一位——MacDiskGuard 100% 本地运行、无任何后台联网上报，源码完全公开可审计。
+          <h2 style="font-size: clamp(24px, 3vw, 32px); margin-bottom: 8px;" data-i18n="trust_title">Transparent, offline, and verifiable</h2>
+          <p style="color: var(--text-muted); font-size: 15px;" data-i18n="trust_sub">
+            A disk utility must earn your trust first — MacDiskGuard runs 100% locally with zero telemetry, and every line of Swift is open for audit on GitHub.
           </p>
 
           <div class="trust-grid">
             <div class="trust-item">
-              <strong>Apple 官方公证</strong>
-              <span>使用 Developer ID 签名并通过 Apple Notary Service 恶意软件检测。</span>
+              <strong data-i18n="t1_t">Apple Notarized</strong>
+              <span data-i18n="t1_p">Signed with Developer ID and verified clean by Apple’s Notary Service.</span>
             </div>
             <div class="trust-item">
-              <strong>默认进废纸篓</strong>
-              <span>用户目录清理优先使用系统 Trash，手滑也能在废纸篓一键还原。</span>
+              <strong data-i18n="t2_t">Trash-First Safety</strong>
+              <span data-i18n="t2_p">User cleanups move files to macOS Trash so you can restore anytime.</span>
             </div>
             <div class="trust-item">
-              <strong>零数据上传</strong>
-              <span>纯本地磁盘扫描，无广告、无账号登录、无任何隐私遥测。</span>
+              <strong data-i18n="t3_t">Zero Telemetry</strong>
+              <span data-i18n="t3_p">No accounts, no ads, no analytics, and zero outbound file metadata.</span>
             </div>
             <div class="trust-item">
-              <strong>MIT 开源可查</strong>
-              <span>所有扫描与清理逻辑在 GitHub 公开，欢迎自行编译或提交规则 PR。</span>
+              <strong data-i18n="t4_t">MIT Open Source</strong>
+              <span data-i18n="t4_p">Audit every rule on GitHub, compile from source, or contribute PRs.</span>
             </div>
           </div>
 
           <div class="sha-bar">
             <div>
-              <strong style="color: var(--gold); margin-right: 8px;">DMG SHA-256</strong>
-              <code id="sha-value">3b0dd499af3a4c24cc6570f6626631a8b57783fd9748893f6a3a7628c3abbcee</code>
+              <strong style="color: var(--gold); margin-right: 8px;">v1.3.0 DMG SHA-256</strong>
+              <code id="sha-value">d01c37797510375295709109ea17670e65588a99c159566217ce2811271b3ba2</code>
             </div>
-            <button class="copy-btn" onclick="copySHA(this)">复制校验码</button>
+            <button class="copy-btn" onclick="copySHA(this)" data-i18n="copy_sha">Copy SHA-256</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- FAQ -->
     <section id="faq">
       <div class="container">
         <div class="section-head">
           <div class="section-kicker">FAQ</div>
-          <h2>常见问题</h2>
+          <h2 data-i18n="faq_title">Frequently Asked Questions</h2>
         </div>
 
         <div class="faq-list">
           <details open>
-            <summary>首次打开为什么要授予「完全磁盘访问权限」？</summary>
-            <p>macOS 默认会屏蔽第三方应用读取 <code>~/Library/Containers</code>（如微信沙盒容器）、邮件与部分系统数据目录。在「系统设置 → 隐私与安全性 → 完全磁盘访问权限」中勾选 MacDiskGuard 并重启后，即可完整统计所有隐藏空间。App 完全本地运行，不会上传任何文件信息。</p>
+            <summary data-i18n="q1">Why does MacDiskGuard ask for Full Disk Access?</summary>
+            <p data-i18n-html="a1">macOS blocks apps from measuring protected folders like <code>~/Library/Containers</code> and system diagnostics by default. Enabling Full Disk Access in <strong>System Settings → Privacy &amp; Security → Full Disk Access</strong> lets MacDiskGuard show accurate storage totals. Everything stays 100% local on your Mac.</p>
           </details>
           <details>
-            <summary>支持老款 Intel Mac 吗？</summary>
-            <p>支持！发布的安装包为 <strong>Universal Binary（arm64 + x86_64）</strong>，只要系统为 macOS 14.0（Sonoma）及以上，Apple Silicon（M1–M4）和 Intel 芯片 Mac 均可原生运行。</p>
+            <summary data-i18n="q2">Does it support Intel Macs as well as Apple Silicon?</summary>
+            <p data-i18n-html="a2">Yes! Every release ships as a <strong>Universal Binary (arm64 + x86_64)</strong> compatible with both Apple Silicon (M1–M4) and Intel Macs running macOS 14.0 (Sonoma) or newer.</p>
           </details>
           <details>
-            <summary>微信占了很大空间，可以直接用「外置盘迁移」软链接到外置硬盘吗？</summary>
-            <p>不建议直接软链 Mac App Store 沙盒版微信的整个容器，macOS Sandbox 可能会拦截导致打不开。正确做法是在 MacDiskGuard「应用空间」里先一键清缓存、把历史视频/文档归档备份到外置盘，再在微信内置「存储空间管理」中清理原视频文件。</p>
+            <summary data-i18n="q3">Can I switch between English and Chinese inside the app?</summary>
+            <p data-i18n="a3">Yes! Starting with v1.3.0, MacDiskGuard automatically matches your macOS system language and includes a live globe switcher in the top toolbar to toggle between English and 简体中文 instantly without restarting.</p>
           </details>
           <details>
-            <summary>把开发工具链迁移到外置盘后，平时拔掉外置盘会影响 Mac 正常使用吗？</summary>
-            <p>完全不影响日常使用！只有在需要编译 ESP-IDF / PlatformIO 等对应工具链项目时插上外置盘即可。将来随时也可以在 App 内一键「迁回内置盘」。</p>
+            <summary data-i18n="q4">What happens if I unplug my external drive after offloading a toolchain?</summary>
+            <p data-i18n="a4">Your Mac continues running completely normally. You only need to plug in the external drive when compiling projects that use that specific toolchain, and you can click "Restore to Internal" anytime to move it back.</p>
           </details>
         </div>
       </div>
@@ -751,20 +774,193 @@
       <div class="footer-links">
         <a href="https://github.com/arbortian/MacDiskGuard" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/arbortian/MacDiskGuard/releases" target="_blank" rel="noopener">Releases</a>
-        <a href="https://github.com/arbortian/MacDiskGuard/issues" target="_blank" rel="noopener">反馈建议</a>
+        <a href="https://github.com/arbortian/MacDiskGuard/issues" target="_blank" rel="noopener" data-i18n="footer_issues">Issues &amp; Feedback</a>
       </div>
     </div>
   </footer>
 
   <script>
+    const i18n = {
+      en: {
+        _title: 'MacDiskGuard — macOS System Data Inspector, App Storage Governance & External Drive Offload',
+        nav_why: 'Why It Matters',
+        nav_features: 'Features',
+        nav_apps: 'App Storage',
+        nav_trust: 'Security',
+        nav_faq: 'FAQ',
+        nav_download: 'Free Download',
+        hero_pill: 'v1.3.0 Out Now · Universal (Apple Silicon & Intel) · Apple Notarized · EN / 中文',
+        hero_title: 'Unmask What’s Eating Your Mac’s<br /><span class="text-gold-gradient">Mysterious “System Data”</span>',
+        hero_sub: 'A free, open-source native SwiftUI storage guardian for macOS. Go beyond basic cache cleaners: inspect true per-app footprints, catch uninstalled leftovers, and offload 10GB+ dev toolchains to external APFS drives losslessly.',
+        hero_cta_dl: '⬇️ Download Universal DMG',
+        hero_cta_notes: 'Release Notes',
+        hero_cta_gh: '⭐ View on GitHub',
+        meta_os: 'macOS 14.0+',
+        meta_arch: 'Apple Silicon (M1–M4) & Intel',
+        meta_notary: 'Developer ID Signed & Apple Notarized',
+        meta_mit: 'MIT Open Source',
+        why_title: 'Why ordinary cache cleaners can’t save a 256 GB Mac',
+        why_sub: 'We dissected real-world macOS "System Data" bloat and built targeted tools for the gigabytes traditional cleaners miss or dare not touch.',
+        why1_t: 'Caches are tiny; real hogs hide deeper',
+        why1_p: 'The real culprits behind System Data are iOS Simulator runtimes, AI IDE databases (Cursor / VS Code / Trae), macOS upgrade leftovers, and Unified Logging diagnostics.',
+        why2_t: 'Deleting an .app leaves GBs behind',
+        why2_p: 'Dragging an app to Trash rarely removes its sandbox Containers or Application Support folders. MacDiskGuard resolves UUID container metadata to catch every orphan leftover.',
+        why3_t: 'Don’t delete heavy toolchains — offload them',
+        why3_p: 'Folders like <code>~/.espressif</code>, <code>~/.platformio</code>, <code>Xcode Archives</code>, and <code>~/.cargo</code> easily eat 10–20 GB. Move them via verified <code>ditto</code> copy + POSIX symlink onto an external APFS drive.',
+        apps_title: 'True per-app footprints across 7 macOS locations',
+        apps_sub: 'Automatically aggregates each app’s bundle, Sandbox Containers, Group Containers, Application Support, Caches, Logs, and HTTPStorages into one clear breakdown.',
+        apps_li1: '<strong>One-Click Safe Cache Clean:</strong> Sends only caches and logs to Trash — logins, configs, and chat histories stay untouched.',
+        apps_li2: '<strong>Orphan Residue Detection:</strong> Flags leftover containers from already-uninstalled apps for instant cleanup.',
+        apps_li3: '<strong>Messaging &amp; WeChat Safety:</strong> Separates caches from large media/files, supports external drive archiving, and guards against sandbox symlink breakage.',
+        apps_li4: '<strong>Running-App Guard:</strong> Detects active processes before cleaning to protect open SQLite databases.',
+        feat_title: 'Six modules from diagnosis to permanent relief',
+        feat_sub: 'Built in 100% native Swift & SwiftUI — zero Electron bloat, whisper-quiet in your menu bar, and instant English / 简体中文 switching.',
+        f1_t: 'Overview & Menu Bar Monitor',
+        f1_p: 'Live free-space indicator in the macOS menu bar with low-space alerts and instant access to your top storage hogs.',
+        f2_t: '3-Tier Risk-Graded Cleanup',
+        f2_p: 'Strict Safe / Review / Protected tiers, built-in Dry Run simulation mode, and Trash-first deletion so every cleanup is undoable.',
+        f3_t: 'Storage Growth Radar',
+        f3_p: 'Capture lightweight directory snapshots and compare 1-day, 3-day, or 7-day net deltas to catch silent background disk eaters.',
+        f4_t: 'Lossless External Offload',
+        f4_p: 'Verifies APFS/HFS+ POSIX support, copies via <code>ditto</code> with integrity verification, keeps a local <code>.bak</code> safety copy, and supports instant rollback.',
+        f5_t: 'Space Explorer',
+        f5_p: 'Drill down into hidden macOS directories with strict single-volume boundaries, virtual-FS skipping, and hardlink deduplication.',
+        f6_t: 'Full Cleanup Audit Log',
+        f6_p: 'Every dry run, Trash cleanup, symlink offload, and rollback is logged locally with exact paths and bytes reclaimed.',
+        trust_title: 'Transparent, offline, and verifiable',
+        trust_sub: 'A disk utility must earn your trust first — MacDiskGuard runs 100% locally with zero telemetry, and every line of Swift is open for audit on GitHub.',
+        t1_t: 'Apple Notarized',
+        t1_p: 'Signed with Developer ID and verified clean by Apple’s Notary Service.',
+        t2_t: 'Trash-First Safety',
+        t2_p: 'User cleanups move files to macOS Trash so you can restore anytime.',
+        t3_t: 'Zero Telemetry',
+        t3_p: 'No accounts, no ads, no analytics, and zero outbound file metadata.',
+        t4_t: 'MIT Open Source',
+        t4_p: 'Audit every rule on GitHub, compile from source, or contribute PRs.',
+        copy_sha: 'Copy SHA-256',
+        copied_sha: 'Copied ✓',
+        faq_title: 'Frequently Asked Questions',
+        q1: 'Why does MacDiskGuard ask for Full Disk Access?',
+        a1: 'macOS blocks apps from measuring protected folders like <code>~/Library/Containers</code> and system diagnostics by default. Enabling Full Disk Access in <strong>System Settings → Privacy &amp; Security → Full Disk Access</strong> lets MacDiskGuard show accurate storage totals. Everything stays 100% local on your Mac.',
+        q2: 'Does it support Intel Macs as well as Apple Silicon?',
+        a2: 'Yes! Every release ships as a <strong>Universal Binary (arm64 + x86_64)</strong> compatible with both Apple Silicon (M1–M4) and Intel Macs running macOS 14.0 (Sonoma) or newer.',
+        q3: 'Can I switch between English and Chinese inside the app?',
+        a3: 'Yes! Starting with v1.3.0, MacDiskGuard automatically matches your macOS system language and includes a live globe switcher in the top toolbar to toggle between English and 简体中文 instantly without restarting.',
+        q4: 'What happens if I unplug my external drive after offloading a toolchain?',
+        a4: 'Your Mac continues running completely normally. You only need to plug in the external drive when compiling projects that use that specific toolchain, and you can click "Restore to Internal" anytime to move it back.',
+        footer_issues: 'Issues & Feedback'
+      },
+      zh: {
+        _title: 'MacDiskGuard — macOS 系统数据透视、应用空间治理与外置盘迁移工具',
+        nav_why: '痛点对比',
+        nav_features: '核心功能',
+        nav_apps: '应用空间',
+        nav_trust: '安全与校验',
+        nav_faq: '常见问题',
+        nav_download: '免费下载',
+        hero_pill: 'v1.3.0 已发布 · Apple Silicon & Intel 通用 · Apple 官方公证 · 原生中英双语',
+        hero_title: '揪出吞噬 Mac 硬盘的<br /><span class="text-gold-gradient">「系统数据」真正元凶</span>',
+        hero_sub: '专为 macOS 打造的原生 SwiftUI 免费开源磁盘治理工具。不止于清缓存：透视每个 App 的隐藏占用、揪出已卸载残留、将 10GB+ 开发工具链无损迁移到外置硬盘。',
+        hero_cta_dl: '⬇️ 下载通用安装包',
+        hero_cta_notes: '查看更新日志',
+        hero_cta_gh: '⭐ GitHub 开源仓库',
+        meta_os: '支持 macOS 14.0+',
+        meta_arch: 'Apple Silicon (M1–M4) & Intel',
+        meta_notary: 'Developer ID 签名 + Apple 公证',
+        meta_mit: 'MIT 协议永久免费',
+        why_title: '为什么普通清缓存软件救不了你的 256GB Mac？',
+        why_sub: '我们把真实 Mac 上不断膨胀的「系统数据」彻底拆开，专治传统清理工具扫不到、不敢删、治标不治本的顽疾。',
+        why1_t: 'Caches 只有几十 MB，大头藏在深处',
+        why1_p: '真正撑爆系统数据的往往是 iOS 模拟器运行时、AI IDE（Cursor / Trae / Doubao）膨胀库、升级残留与系统诊断日志，MacDiskGuard 精准分类直击大户。',
+        why2_t: '删了 App，几十 GB 数据还在后台躺着',
+        why2_p: '把应用拖进废纸篓后，沙盒容器（Containers）与应用支持数据往往纹丝不动。MacDiskGuard 自动解析 UUID 容器归属，一键揪出已卸载孤儿残留。',
+        why3_t: '开发工具链不能删，但可以无损搬家',
+        why3_p: '像 <code>~/.espressif</code>、<code>~/.platformio</code>、<code>Xcode Archives</code> 动辄占 10~20 GB。内置 <code>ditto</code> 校验迁移 + 符号链接挂回，外置 APFS 盘秒变扩展空间。',
+        apps_title: '按单个 App 拆解真实占用，连「微信」也能安全瘦身',
+        apps_sub: '将分散在 macOS 7 处目录的本体、沙盒容器、共享容器、Application Support、Caches 与日志自动归并到对应 App 头上。',
+        apps_li1: '<strong>一键仅清缓存：</strong>只把纯缓存与日志移入废纸篓，不碰账号登录态与聊天记录。',
+        apps_li2: '<strong>已卸载残留检测：</strong>自动识别本体已删的孤儿目录，标橙提醒一键回收。',
+        apps_li3: '<strong>微信专项治理：</strong>区分缓存/小程序与大视频文件，支持历史媒体归档到外置盘，并规避沙盒软链风险。',
+        apps_li4: '<strong>运行态保护：</strong>检测目标应用是否正在运行，防止写入冲突损坏数据库。',
+        feat_title: '六大模块，从排查到治理一步到位',
+        feat_sub: '原生 Swift + SwiftUI 编写，无 Electron 臃肿运行时，常驻菜单栏几乎零资源占用，支持中英双语实时切换。',
+        f1_t: '磁盘总览 & 菜单栏守护',
+        f1_p: '顶部菜单栏实时显示主盘剩余空间，低于安全阈值自动预警，随时点开查看 Top 占用大户。',
+        f2_t: '三级风险分级清理',
+        f2_p: '严格区分 🟢安全清理 / 🟡建议确认 / 🔴受保护仅展示，内置演练模式（Dry Run），默认移入废纸篓可撤销。',
+        f3_t: '空间增长雷达',
+        f3_p: '定期记录关键目录轻量快照，对比 1 天 / 3 天 / 7 天净增长排行，彻底抓出不断吐垃圾的罪魁祸首。',
+        f4_t: '外置盘无损迁移',
+        f4_p: '校验 APFS/HFS+ 文件系统，<code>ditto</code> 完整拷贝并保留本地 <code>.bak</code> 备份，验证工具正常后再一键释放空间，支持随时回滚。',
+        f5_t: '系统数据透视镜',
+        f5_p: '逐层下钻查看目录真实块占用；强制单卷边界与硬链接去重，跳过虚拟文件系统，扫描极速不卡死。',
+        f6_t: '全流程清理审计日志',
+        f6_p: '每一次演练、废纸篓清理、外置盘迁移与回滚操作均有完整记录与释放统计，清得明明白白。',
+        trust_title: '安全透明，你的磁盘数据只属于你',
+        trust_sub: '系统清理工具必须把安全放在第一位——MacDiskGuard 100% 本地运行、无任何后台联网上报，源码完全公开可审计。',
+        t1_t: 'Apple 官方公证',
+        t1_p: '使用 Developer ID 签名并通过 Apple Notary Service 恶意软件检测。',
+        t2_t: '默认进废纸篓',
+        t2_p: '用户目录清理优先使用系统 Trash，手滑也能在废纸篓一键还原。',
+        t3_t: '零数据上传',
+        t3_p: '纯本地磁盘扫描，无广告、无账号登录、无任何隐私遥测。',
+        t4_t: 'MIT 开源可查',
+        t4_p: '所有扫描与清理逻辑在 GitHub 公开，欢迎自行编译或提交规则 PR。',
+        copy_sha: '复制校验码',
+        copied_sha: '已复制 ✓',
+        faq_title: '常见问题',
+        q1: '首次打开为什么要授予「完全磁盘访问权限」？',
+        a1: 'macOS 默认会屏蔽第三方应用读取 <code>~/Library/Containers</code>（如微信沙盒容器）与部分系统数据目录。在 <strong>系统设置 → 隐私与安全性 → 完全磁盘访问权限</strong> 中勾选 MacDiskGuard 并重启后，即可完整统计所有隐藏空间。App 完全本地运行，不会上传任何文件信息。',
+        q2: '支持老款 Intel Mac 吗？',
+        a2: '支持！发布的安装包为 <strong>Universal Binary（arm64 + x86_64）</strong>，只要系统为 macOS 14.0（Sonoma）及以上，Apple Silicon（M1–M4）和 Intel 芯片 Mac 均可原生运行。',
+        q3: 'App 内可以自由切换中英文吗？',
+        a3: '可以！从 v1.3.0 开始，MacDiskGuard 默认自动跟随 macOS 系统语言，同时在顶部工具栏提供地球仪切换按钮，无需重启即可在简体中文与 English 之间一键切换。',
+        q4: '把开发工具链迁移到外置盘后，平时拔掉外置盘会影响 Mac 正常使用吗？',
+        a4: '完全不影响日常使用！只有在需要编译 ESP-IDF / PlatformIO 等对应工具链项目时插上外置盘即可。将来随时也可以在 App 内一键「迁回内置盘」。',
+        footer_issues: '反馈建议'
+      }
+    };
+
+    let currentLang = 'en';
+
+    function detectInitialLang() {
+      const params = new URLSearchParams(window.location.search);
+      const urlLang = params.get('lang');
+      if (urlLang === 'zh' || urlLang === 'en') return urlLang;
+      const saved = localStorage.getItem('macdiskguard_lang');
+      if (saved === 'zh' || saved === 'en') return saved;
+      return (navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    }
+
+    function setLang(lang) {
+      currentLang = lang;
+      localStorage.setItem('macdiskguard_lang', lang);
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      const dict = i18n[lang];
+      document.title = dict._title;
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => {
+        const key = el.getAttribute('data-i18n-html');
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+
+      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+      document.getElementById('btn-zh').classList.toggle('active', lang === 'zh');
+    }
+
     function copySHA(btn) {
       const text = document.getElementById('sha-value').textContent.trim();
       navigator.clipboard.writeText(text).then(() => {
-        const old = btn.textContent;
-        btn.textContent = '已复制 ✓';
-        setTimeout(() => { btn.textContent = old; }, 1600);
+        btn.textContent = i18n[currentLang].copied_sha;
+        setTimeout(() => { btn.textContent = i18n[currentLang].copy_sha; }, 1600);
       });
     }
+
+    setLang(detectInitialLang());
   </script>
 </body>
 </html>

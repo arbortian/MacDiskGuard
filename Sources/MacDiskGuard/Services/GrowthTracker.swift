@@ -4,24 +4,26 @@ actor GrowthTracker {
     private let fileURL: URL
 
     /// 重点监控的“系统数据”与用户高增长目录
-    static let watchedDirectories: [(label: String, path: String)] = [
-        ("Application Support", "~/Library/Application Support"),
-        ("Cursor 数据", "~/Library/Application Support/Cursor"),
-        ("开发者目录 (~/Library/Developer)", "~/Library/Developer"),
-        ("Containers 容器", "~/Library/Containers"),
-        ("用户缓存 (~/Library/Caches)", "~/Library/Caches"),
-        ("用户日志 (~/Library/Logs)", "~/Library/Logs"),
-        ("HTTPStorages", "~/Library/HTTPStorages"),
-        ("模拟器镜像 (/Library/Developer)", "/Library/Developer"),
-        ("系统资产 (AssetsV2)", "/System/Library/AssetsV2"),
-        ("系统诊断日志 (/private/var/db/diagnostics)", "/private/var/db/diagnostics"),
-        ("系统临时缓存 (/private/var/folders)", "/private/var/folders"),
-        ("升级迁移残留 (/Users/Shared)", "/Users/Shared"),
-        ("Grok 数据 (~/.grok)", "~/.grok"),
-        ("PlatformIO (~/.platformio)", "~/.platformio"),
-        ("ESP-IDF (~/.espressif)", "~/.espressif"),
-        ("npm 缓存 (~/.npm)", "~/.npm")
-    ]
+    static func watchedDirectories() -> [(label: String, path: String)] {
+        [
+            ("Application Support", "~/Library/Application Support"),
+            (LSync("Cursor 数据", "Cursor Data"), "~/Library/Application Support/Cursor"),
+            (LSync("开发者目录 (~/Library/Developer)", "Developer (~/Library/Developer)"), "~/Library/Developer"),
+            (LSync("Containers 容器", "App Containers"), "~/Library/Containers"),
+            (LSync("用户缓存 (~/Library/Caches)", "User Caches (~/Library/Caches)"), "~/Library/Caches"),
+            (LSync("用户日志 (~/Library/Logs)", "User Logs (~/Library/Logs)"), "~/Library/Logs"),
+            ("HTTPStorages", "~/Library/HTTPStorages"),
+            (LSync("模拟器镜像 (/Library/Developer)", "Simulator Images (/Library/Developer)"), "/Library/Developer"),
+            (LSync("系统资产 (AssetsV2)", "System Assets (AssetsV2)"), "/System/Library/AssetsV2"),
+            (LSync("系统诊断日志 (/private/var/db/diagnostics)", "System Diagnostics (/private/var/db/diagnostics)"), "/private/var/db/diagnostics"),
+            (LSync("系统临时缓存 (/private/var/folders)", "System Temp (/private/var/folders)"), "/private/var/folders"),
+            (LSync("升级迁移残留 (/Users/Shared)", "Upgrade Leftovers (/Users/Shared)"), "/Users/Shared"),
+            (LSync("Grok 数据 (~/.grok)", "Grok Data (~/.grok)"), "~/.grok"),
+            ("PlatformIO (~/.platformio)", "~/.platformio"),
+            ("ESP-IDF (~/.espressif)", "~/.espressif"),
+            (LSync("npm 缓存 (~/.npm)", "npm Cache (~/.npm)"), "~/.npm")
+        ]
+    }
 
     init() {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -40,7 +42,7 @@ actor GrowthTracker {
 
     func captureSnapshot(overview: DiskOverview) async -> DiskSnapshot {
         let entries = await withTaskGroup(of: DirectorySnapshotEntry?.self) { group in
-            for target in Self.watchedDirectories {
+            for target in Self.watchedDirectories() {
                 group.addTask {
                     let expanded = (target.path as NSString).expandingTildeInPath
                     guard FileManager.default.fileExists(atPath: expanded) else { return nil }
