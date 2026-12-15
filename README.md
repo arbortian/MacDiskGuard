@@ -1,12 +1,32 @@
-# MacDiskGuard
+<div align="center">
+  <img src="Resources/Assets.xcassets/AppIcon.appiconset/icon_128x128_2x.png" width="112" height="112" alt="MacDiskGuard Icon" />
+  <h1>MacDiskGuard</h1>
+  <p><strong>面向 macOS 的「系统数据」透视、应用空间治理与外置盘无损迁移工具</strong></p>
+  <p>不只是清缓存，而是：找出谁在往系统数据里塞垃圾 → 按 App 拆解治理 → 分级安全清理 → 把大体积工具链无损迁到外置盘</p>
 
-面向 macOS 的「系统数据」透视、应用空间治理与外置盘无损迁移工具。  
-不只是清缓存，而是：**找出谁在往系统数据里塞垃圾 → 按 App 拆解治理 → 分级安全清理 → 把大体积工具链无损迁到外置盘**。
+  <p>
+    <img src="https://img.shields.io/badge/macOS-14.0%2B-black?logo=apple" alt="macOS 14+" />
+    <img src="https://img.shields.io/badge/Arch-Universal%20(Apple%20Silicon%20%26%20Intel)-D4A238" alt="Universal" />
+    <img src="https://img.shields.io/badge/Apple-Notarized%20%26%20Signed-34C759?logo=apple" alt="Apple Notarized" />
+    <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT License" />
+  </p>
 
-- 当前版本：**v1.2.0**
-- 兼容架构：**Universal Binary（Apple Silicon `arm64` + Intel `x86_64`）**
-- 系统要求：**macOS 14.0+**
-- 技术栈：**Swift 5.9+ / SwiftUI / Swift Package Manager + Xcode 工程**
+  <p>
+    <a href="https://github.com/arbortian/MacDiskGuard/releases/latest">
+      <strong>⬇️ 下载最新通用安装包（v1.2.0 Universal DMG · Apple 公证免弹窗）</strong>
+    </a>
+  </p>
+</div>
+
+---
+
+## 界面预览
+
+### 磁盘总览 · 系统数据分布一目了然
+![磁盘总览](docs/screenshots/dashboard.png)
+
+### 应用空间 · 按 App 汇总真实占用与已卸载残留
+![应用空间](docs/screenshots/app-storage.png)
 
 ---
 
