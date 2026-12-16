@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SpaceExplorerView: View {
-    @Bindable var vm: AppViewModel
+    @ObservedObject var vm: AppViewModel
 
     private var shortcuts: [(title: String, path: String)] {
         [
@@ -27,15 +27,11 @@ struct SpaceExplorerView: View {
                     ProgressView()
                     Text(L("正在安全计算 \(vm.explorerPath) 下各子目录真实占用...", "Calculating real disk usage inside \(vm.explorerPath)..."))
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .mdForeground(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if vm.explorerNodes.isEmpty {
-                ContentUnavailableView(
-                    L("空目录或无权访问", "Empty Directory or No Permission"),
-                    systemImage: "folder",
-                    description: Text(L("路径：", "Path: ") + vm.explorerPath)
-                )
+                MDEmptyState(title: L("空目录或无权访问", "Empty Directory or No Permission"), systemImage: "folder", description: L("路径：", "Path: ") + vm.explorerPath)
             } else {
                 let maxSize = max(vm.explorerNodes.first?.sizeBytes ?? 1, 1)
                 let totalSize = vm.explorerNodes.reduce(0) { $0 + $1.sizeBytes }
@@ -43,7 +39,7 @@ struct SpaceExplorerView: View {
                 List(vm.explorerNodes) { node in
                     HStack(spacing: 12) {
                         Image(systemName: node.isSymlink ? "link" : (node.isDirectory ? "folder.fill" : "doc.fill"))
-                            .foregroundStyle(node.isDirectory ? .blue : .secondary)
+                            .mdForeground(node.isDirectory ? .blue : .secondary)
                             .frame(width: 20)
 
                         VStack(alignment: .leading, spacing: 4) {
@@ -57,7 +53,7 @@ struct SpaceExplorerView: View {
                                 if totalSize > 0 {
                                     Text(String(format: "%.1f%%", Double(node.sizeBytes) / Double(totalSize) * 100))
                                         .font(.caption.monospacedDigit())
-                                        .foregroundStyle(.secondary)
+                                        .mdForeground(.secondary)
                                         .frame(width: 48, alignment: .trailing)
                                 }
                             }
@@ -99,7 +95,7 @@ struct SpaceExplorerView: View {
                 .listStyle(.inset)
             }
         }
-        .task {
+        .mdTask {
             if vm.explorerNodes.isEmpty {
                 await vm.loadExplorerDirectory(vm.explorerPath)
             }
@@ -111,7 +107,7 @@ struct SpaceExplorerView: View {
             HStack(spacing: 8) {
                 Text(L("常用入口：", "Shortcuts:"))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mdForeground(.secondary)
                 ForEach(shortcuts, id: \.path) { item in
                     Button(item.title) {
                         Task { await vm.loadExplorerDirectory(item.path) }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AuditLogView: View {
-    @Bindable var vm: AppViewModel
+    @ObservedObject var vm: AppViewModel
 
     private static let dateFormatter: DateFormatter = {
         let df = DateFormatter()
@@ -20,7 +20,7 @@ struct AuditLogView: View {
                         "Total space reclaimed: \(ByteFormatter.string(vm.totalFreedHistoryBytes))"
                     ))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mdForeground(.secondary)
                 }
                 Spacer()
                 Button(L("清空日志", "Clear Log")) {
@@ -35,20 +35,16 @@ struct AuditLogView: View {
             Divider()
 
             if vm.auditLogs.isEmpty {
-                ContentUnavailableView(
-                    L("暂无清理记录", "No Cleanup Records"),
-                    systemImage: "clock.arrow.circlepath",
-                    description: Text(L(
+                MDEmptyState(title: L("暂无清理记录", "No Cleanup Records"), systemImage: "clock.arrow.circlepath", description: L(
                         "执行演练或安全清理后，所有操作细节与释放体积都会记录在此。",
                         "Every dry run, cleanup, offload, and rollback is recorded here with exact bytes freed."
                     ))
-                )
             } else {
                 List(vm.auditLogs) { entry in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Image(systemName: entry.succeeded ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                .foregroundStyle(entry.isDryRun ? .blue : (entry.succeeded ? .green : .red))
+                                .mdForeground(entry.isDryRun ? .blue : (entry.succeeded ? .green : .red))
                             Text(entry.title)
                                 .font(.subheadline.weight(.semibold))
                             if entry.isDryRun {
@@ -56,8 +52,8 @@ struct AuditLogView: View {
                                     .font(.caption2)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
-                                    .background(Color.blue.opacity(0.15), in: Capsule())
-                                    .foregroundStyle(.blue)
+                                    .mdFillBackground(Color.blue.opacity(0.15), in: Capsule())
+                                    .mdForeground(.blue)
                             }
                             Spacer()
                             Text(ByteFormatter.string(entry.freedBytes))
@@ -66,11 +62,11 @@ struct AuditLogView: View {
 
                         Text(entry.message)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .mdForeground(.secondary)
 
                         Text(Self.dateFormatter.string(from: entry.timestamp))
                             .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.tertiary)
+                            .mdForeground(.mdTertiary)
                     }
                     .padding(.vertical, 4)
                 }

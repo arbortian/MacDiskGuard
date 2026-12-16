@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct CleanerListView: View {
-    @Bindable var vm: AppViewModel
+    @ObservedObject var vm: AppViewModel
     @State private var selectedCategory: CleanCategory? = nil
     @State private var riskFilter: RiskLevel? = nil
     @State private var searchText: String = ""
@@ -28,13 +28,9 @@ struct CleanerListView: View {
             Divider()
 
             if filteredItems.isEmpty {
-                ContentUnavailableView(
-                    vm.isScanning ? L("正在扫描磁盘...", "Scanning disk...") : L("没有匹配的清理项", "No matching items"),
-                    systemImage: "sparkles",
-                    description: Text(vm.items.isEmpty
+                MDEmptyState(title: vm.isScanning ? L("正在扫描磁盘...", "Scanning disk...") : L("没有匹配的清理项", "No matching items"), systemImage: "sparkles", description: vm.items.isEmpty
                                       ? L("请点击右上角「全面扫描」开始检测。", "Click \"Full Scan\" in the top right to start.")
                                       : L("尝试切换分类筛选或清空搜索关键词。", "Try changing the filter or clearing your search query."))
-                )
             } else {
                 List {
                     ForEach(CleanCategory.allCases) { category in
@@ -59,11 +55,11 @@ struct CleanerListView: View {
                                 HStack {
                                     Label(category.localizedTitle, systemImage: category.symbolName)
                                         .font(.headline)
-                                        .foregroundStyle(category.accentColor)
+                                        .mdForeground(category.accentColor)
                                     Spacer()
                                     Text(ByteFormatter.string(catItems.reduce(0) { $0 + $1.sizeBytes }))
                                         .font(.subheadline.monospacedDigit())
-                                        .foregroundStyle(.secondary)
+                                        .mdForeground(.secondary)
                                 }
                             }
                         }
@@ -140,10 +136,10 @@ struct CleanerListView: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(L("已选 \(vm.selectedCleanableItems.count) 项", "\(vm.selectedCleanableItems.count) selected"))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mdForeground(.secondary)
                 Text(L("预计释放 \(ByteFormatter.string(vm.selectedCleanableBytes))", "Est. \(ByteFormatter.string(vm.selectedCleanableBytes))"))
                     .font(.headline.monospacedDigit())
-                    .foregroundStyle(vm.selectedCleanableBytes > 0 ? .green : .secondary)
+                    .mdForeground(vm.selectedCleanableBytes > 0 ? .green : .secondary)
             }
 
             Button {
@@ -159,8 +155,8 @@ struct CleanerListView: View {
                     )
                 }
             }
-            .buttonStyle(.borderedProminent)
-            .tint(vm.isDryRun ? .blue : .green)
+            .mdBorderedProminent()
+            .mdTint(vm.isDryRun ? .blue : .green)
             .disabled(vm.selectedCleanableItems.isEmpty || vm.isCleaning || vm.isScanning)
         }
         .padding(.horizontal, 18)
@@ -180,7 +176,7 @@ private struct CleanItemRow: View {
             Button(action: onToggle) {
                 Image(systemName: checkboxSymbol)
                     .font(.title3)
-                    .foregroundStyle(checkboxColor)
+                    .mdForeground(checkboxColor)
             }
             .buttonStyle(.plain)
             .disabled(!item.canClean)
@@ -195,8 +191,8 @@ private struct CleanItemRow: View {
                         .font(.caption2.weight(.medium))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(item.risk.badgeColor.opacity(0.15), in: Capsule())
-                        .foregroundStyle(item.risk.badgeColor)
+                        .mdFillBackground(item.risk.badgeColor.opacity(0.15), in: Capsule())
+                        .mdForeground(item.risk.badgeColor)
 
                     if !item.runningAppNames.isEmpty {
                         Label(
@@ -206,8 +202,8 @@ private struct CleanItemRow: View {
                         .font(.caption2.weight(.medium))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.red.opacity(0.14), in: Capsule())
-                        .foregroundStyle(.red)
+                        .mdFillBackground(Color.red.opacity(0.14), in: Capsule())
+                        .mdForeground(.red)
                     }
 
                     Spacer()
@@ -218,25 +214,25 @@ private struct CleanItemRow: View {
 
                 Text(item.description)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mdForeground(.secondary)
 
                 if !item.advice.isEmpty {
                     Text(L("建议：\(item.advice)", "Tip: \(item.advice)"))
                         .font(.caption)
-                        .foregroundStyle(.primary.opacity(0.82))
+                        .mdForeground(.primary.opacity(0.82))
                 }
 
                 HStack(spacing: 10) {
                     Text(item.primaryPath)
                         .font(.caption2.monospaced())
-                        .foregroundStyle(.tertiary)
+                        .mdForeground(.mdTertiary)
                         .lineLimit(1)
                         .truncationMode(.middle)
 
                     if item.paths.count > 1 {
                         Text(L("等 \(item.paths.count) 个路径", "+ \(item.paths.count) paths"))
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .mdForeground(.mdTertiary)
                     }
 
                     Spacer()
@@ -244,8 +240,8 @@ private struct CleanItemRow: View {
                     if let onOffload {
                         Button(L("去外置盘迁移", "Offload to Drive"), action: onOffload)
                             .font(.caption)
-                            .buttonStyle(.borderedProminent)
-                            .tint(.teal)
+                            .mdBorderedProminent()
+                            .mdTint(.teal)
                             .controlSize(.mini)
                     }
 
@@ -281,7 +277,7 @@ private struct CleanConfirmSheet: View {
             HStack(spacing: 10) {
                 Image(systemName: isDryRun ? "eye.circle.fill" : "trash.circle.fill")
                     .font(.largeTitle)
-                    .foregroundStyle(isDryRun ? .blue : .orange)
+                    .mdForeground(isDryRun ? .blue : .orange)
                 VStack(alignment: .leading) {
                     Text(isDryRun ? L("确认执行演练模拟", "Confirm Dry Run Simulation") : L("确认安全清理以下项目", "Confirm Safe Cleanup"))
                         .font(.title3.bold())
@@ -290,7 +286,7 @@ private struct CleanConfirmSheet: View {
                         "\(items.count) item(s), estimated \(ByteFormatter.string(totalBytes)) recoverable"
                     ))
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .mdForeground(.secondary)
                 }
             }
 
@@ -298,7 +294,7 @@ private struct CleanConfirmSheet: View {
             if !runningWarnings.isEmpty && !isDryRun {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
+                        .mdForeground(.red)
                     Text(L(
                         "注意：有 \(runningWarnings.count) 项对应的应用正在运行，强烈建议先退出对应应用再清理。",
                         "Warning: \(runningWarnings.count) item(s) belong to currently running apps. Quit them first for best results."
@@ -306,7 +302,7 @@ private struct CleanConfirmSheet: View {
                     .font(.caption)
                 }
                 .padding(10)
-                .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                .mdFillBackground(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
             }
 
             List(items) { item in
@@ -315,7 +311,7 @@ private struct CleanConfirmSheet: View {
                         Text(item.title).font(.subheadline.weight(.medium))
                         Text(actionSummary(item.action))
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .mdForeground(.secondary)
                     }
                     Spacer()
                     Text(ByteFormatter.string(item.sizeBytes))
@@ -328,8 +324,8 @@ private struct CleanConfirmSheet: View {
                 Spacer()
                 Button(L("取消", "Cancel"), role: .cancel, action: onCancel)
                 Button(isDryRun ? L("开始演练", "Start Dry Run") : L("确认执行", "Clean Now"), action: onConfirm)
-                    .buttonStyle(.borderedProminent)
-                    .tint(isDryRun ? .blue : .green)
+                    .mdBorderedProminent()
+                    .mdTint(isDryRun ? .blue : .green)
             }
         }
         .padding(20)

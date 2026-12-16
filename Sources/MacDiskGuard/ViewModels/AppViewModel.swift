@@ -1,8 +1,7 @@
 import AppKit
 import Foundation
-import Observation
 
-enum SidebarTab: String, CaseIterable, Identifiable {
+enum SidebarTab: String, CaseIterable, Identifiable, Hashable {
     case dashboard = "磁盘总览"
     case cleaner = "专项清理"
     case appStorage = "应用空间"
@@ -28,67 +27,66 @@ enum SidebarTab: String, CaseIterable, Identifiable {
 
     var symbolName: String {
         switch self {
-        case .dashboard: return "gauge.with.dots.needle.67percent"
-        case .cleaner: return "sparkles.rectangle.stack"
+        case .dashboard: return "gauge"
+        case .cleaner: return "sparkles"
         case .appStorage: return "square.grid.2x2.fill"
         case .offload: return "externaldrive.badge.plus"
-        case .growthRadar: return "chart.line.uptrend.xyaxis"
-        case .explorer: return "folder.badge.questionmark"
-        case .auditLog: return "clock.arrow.circlepath"
+        case .growthRadar: return "chart.bar.xaxis"
+        case .explorer: return "folder"
+        case .auditLog: return "clock"
         }
     }
 }
 
 @MainActor
-@Observable
-final class AppViewModel {
+final class AppViewModel: ObservableObject {
     // 导航状态
-    var selectedTab: SidebarTab = .dashboard
+    @Published var selectedTab: SidebarTab = .dashboard
 
     // 磁盘概览与权限
-    var overview: DiskOverview = DiskUsageService.fetchOverview()
-    var hasFullDiskAccess: Bool = DiskUsageService.hasFullDiskAccess()
+    @Published var overview: DiskOverview = DiskUsageService.fetchOverview()
+    @Published var hasFullDiskAccess: Bool = DiskUsageService.hasFullDiskAccess()
 
     // 扫描状态与结果
-    var items: [CleanItem] = []
-    var isScanning: Bool = false
-    var scanProgress: Double = 0
-    var scanStatusText: String = L("点击“开始扫描”分析系统数据与可清理空间", "Click \"Start Scan\" to analyze System Data & cleanable caches")
-    var lastScanDate: Date?
+    @Published var items: [CleanItem] = []
+    @Published var isScanning: Bool = false
+    @Published var scanProgress: Double = 0
+    @Published var scanStatusText: String = L("点击“开始扫描”分析系统数据与可清理空间", "Click \"Start Scan\" to analyze System Data & cleanable caches")
+    @Published var lastScanDate: Date?
 
     // 清理状态
-    var isCleaning: Bool = false
-    var isDryRun: Bool = false
-    var lastCleanBanner: String?
+    @Published var isCleaning: Bool = false
+    @Published var isDryRun: Bool = false
+    @Published var lastCleanBanner: String?
 
     // 增长雷达
-    var snapshots: [DiskSnapshot] = []
-    var isCapturingSnapshot: Bool = false
-    var selectedBaselineSnapshotID: UUID?
+    @Published var snapshots: [DiskSnapshot] = []
+    @Published var isCapturingSnapshot: Bool = false
+    @Published var selectedBaselineSnapshotID: UUID?
 
     // 空间透视镜
-    var explorerPath: String = (("~/Library" as NSString).expandingTildeInPath)
-    var explorerNodes: [DirectoryNode] = []
-    var isExplorerLoading: Bool = false
+    @Published var explorerPath: String = (("~/Library" as NSString).expandingTildeInPath)
+    @Published var explorerNodes: [DirectoryNode] = []
+    @Published var isExplorerLoading: Bool = false
 
     // 审计日志
-    var auditLogs: [AuditLogEntry] = []
+    @Published var auditLogs: [AuditLogEntry] = []
 
     // 外置盘软链迁移
-    var offloadItems: [OffloadItem] = []
-    var isOffloadScanning: Bool = false
-    var isOffloadWorking: Bool = false
-    var offloadWorkingText: String = ""
-    var selectedExternalVolumePath: String = ""
-    var keepOffloadLocalBackup: Bool = true
-    var offloadBanner: (succeeded: Bool, message: String)?
+    @Published var offloadItems: [OffloadItem] = []
+    @Published var isOffloadScanning: Bool = false
+    @Published var isOffloadWorking: Bool = false
+    @Published var offloadWorkingText: String = ""
+    @Published var selectedExternalVolumePath: String = ""
+    @Published var keepOffloadLocalBackup: Bool = true
+    @Published var offloadBanner: (succeeded: Bool, message: String)?
 
     // 应用空间透视
-    var appStorageRecords: [AppStorageRecord] = []
-    var isAppStorageScanning: Bool = false
-    var appStorageScanStatus: String = L("点击“扫描应用”汇总每个 App 的真实总占用", "Click \"Scan Apps\" to aggregate true per-app storage")
-    var isAppStorageWorking: Bool = false
-    var appStorageBanner: (succeeded: Bool, message: String)?
+    @Published var appStorageRecords: [AppStorageRecord] = []
+    @Published var isAppStorageScanning: Bool = false
+    @Published var appStorageScanStatus: String = L("点击“扫描应用”汇总每个 App 的真实总占用", "Click \"Scan Apps\" to aggregate true per-app storage")
+    @Published var isAppStorageWorking: Bool = false
+    @Published var appStorageBanner: (succeeded: Bool, message: String)?
 
     private let scanner = ScannerEngine()
     private let executor = CleanerExecutor()

@@ -9,7 +9,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/macOS-14.0%2B-black?logo=apple" alt="macOS 14+" />
+    <img src="https://img.shields.io/badge/macOS-12.0%2B-black?logo=apple" alt="macOS 12+" />
     <img src="https://img.shields.io/badge/Arch-Universal%20(Apple%20Silicon%20%26%20Intel)-D4A238" alt="Universal" />
     <img src="https://img.shields.io/badge/Apple-Notarized%20%26%20Signed-34C759?logo=apple" alt="Apple Notarized" />
     <img src="https://img.shields.io/badge/UI-English%20%2F%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-0A84FF" alt="Bilingual" />
@@ -18,7 +18,7 @@
 
   <p>
     <a href="https://github.com/arbortian/MacDiskGuard/releases/latest">
-      <strong>⬇️ Download Latest Universal Installer (v1.3.0 DMG · Apple Notarized)</strong>
+      <strong>⬇️ Download Latest Universal Installer (v1.3.1 DMG · Apple Notarized)</strong>
     </a>
   </p>
 </div>
@@ -95,7 +95,7 @@ Take lightweight directory snapshots over time and compare net deltas (1 day / 3
 ## Installation
 
 ### Option A: Download Universal `.dmg` (Recommended)
-1. Download `MacDiskGuard-1.3.0-Universal.dmg` from [GitHub Releases](https://github.com/arbortian/MacDiskGuard/releases/latest) (Apple Silicon & Intel, Developer ID signed & Apple Notarized).
+1. Download `MacDiskGuard-1.3.1-Universal.dmg` from [GitHub Releases](https://github.com/arbortian/MacDiskGuard/releases/latest) (Apple Silicon & Intel, Developer ID signed & Apple Notarized).
 2. Double-click the DMG and drag `MacDiskGuard.app` into **Applications**.
 3. On first launch, grant **Full Disk Access** via the top banner so MacDiskGuard can inspect sandboxed Containers and System Data.
 

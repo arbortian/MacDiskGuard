@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct GrowthRadarView: View {
-    @Bindable var vm: AppViewModel
+    @ObservedObject var vm: AppViewModel
 
     private static let dateFormatter: DateFormatter = {
         let df = DateFormatter()
@@ -15,20 +15,16 @@ struct GrowthRadarView: View {
             Divider()
 
             if vm.snapshots.isEmpty {
-                ContentUnavailableView(
-                    L("还没有空间快照", "No Snapshots Yet"),
-                    systemImage: "chart.line.uptrend.xyaxis",
-                    description: Text(L(
+                MDEmptyState(title: L("还没有空间快照", "No Snapshots Yet"), systemImage: "chart.line.uptrend.xyaxis", description: L(
                         "点击右上角「拍摄新快照」建立基线；过一天或几天后再拍一次，即可精准对比谁在偷偷涨空间。",
                         "Click \"Capture Snapshot\" to establish a baseline. Take another snapshot later to pinpoint what is silently growing."
                     ))
-                )
             } else if vm.snapshots.count == 1, let first = vm.snapshots.first {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(spacing: 10) {
                             Image(systemName: "info.circle.fill")
-                                .foregroundStyle(.blue)
+                                .mdForeground(.blue)
                             Text(L(
                                 "已建立首份基线快照（\(Self.dateFormatter.string(from: first.timestamp))）。请过一段时间（如明天或几天后）再点击「拍摄新快照」，系统将自动计算每个目录的净增长量。",
                                 "Baseline snapshot captured (\(Self.dateFormatter.string(from: first.timestamp))). Capture another snapshot later to rank directory growth deltas."
@@ -36,7 +32,7 @@ struct GrowthRadarView: View {
                             .font(.callout)
                         }
                         .padding(14)
-                        .background(Color.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+                        .mdFillBackground(Color.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
 
                         Text(L("当前监控目录基线大小", "Baseline Directory Sizes"))
                             .font(.headline)
@@ -45,7 +41,7 @@ struct GrowthRadarView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(entry.label).font(.subheadline.weight(.medium))
-                                    Text(entry.path).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                                    Text(entry.path).font(.caption2.monospaced()).mdForeground(.secondary)
                                 }
                                 Spacer()
                                 Text(ByteFormatter.string(entry.sizeBytes))
@@ -79,7 +75,7 @@ struct GrowthRadarView: View {
                     "Compare directory snapshots over time to catch what is bloating your System Data"
                 ))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .mdForeground(.secondary)
             }
 
             Spacer()
@@ -103,7 +99,7 @@ struct GrowthRadarView: View {
                     Label(L("拍摄新快照", "Capture Snapshot"), systemImage: "camera.metering.spot")
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .mdBorderedProminent()
             .disabled(vm.isCapturingSnapshot)
         }
         .padding(.horizontal, 18)
@@ -122,12 +118,12 @@ struct GrowthRadarView: View {
                                 .font(.subheadline)
                             Text(L("已用空间变化（正数为变大，负数为释放）", "Used space delta (+ grew, − reclaimed)"))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .mdForeground(.secondary)
                         }
                         Spacer()
                         Text(ByteFormatter.signedString(totalDelta))
                             .font(.title3.bold().monospacedDigit())
-                            .foregroundStyle(totalDelta > 0 ? .red : (totalDelta < 0 ? .green : .secondary))
+                            .mdForeground(totalDelta > 0 ? .red : (totalDelta < 0 ? .green : .secondary))
                     }
                     .padding(.vertical, 4)
                 }
@@ -141,7 +137,7 @@ struct GrowthRadarView: View {
                                 .font(.subheadline.weight(.semibold))
                             Text(item.path)
                                 .font(.caption2.monospaced())
-                                .foregroundStyle(.secondary)
+                                .mdForeground(.secondary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
@@ -151,10 +147,10 @@ struct GrowthRadarView: View {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(ByteFormatter.signedString(item.deltaBytes))
                                 .font(.headline.monospacedDigit())
-                                .foregroundStyle(item.deltaBytes > 50_000_000 ? .red : (item.deltaBytes < 0 ? .green : .secondary))
+                                .mdForeground(item.deltaBytes > 50_000_000 ? .red : (item.deltaBytes < 0 ? .green : .secondary))
                             Text("\(ByteFormatter.string(item.previousBytes)) → \(ByteFormatter.string(item.currentBytes))")
                                 .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .mdForeground(.secondary)
                         }
 
                         Button {

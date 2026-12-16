@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 struct AppStorageView: View {
-    @Bindable var vm: AppViewModel
+    @ObservedObject var vm: AppViewModel
 
     enum FilterMode: String, CaseIterable {
         case all = "全部"
@@ -83,13 +83,13 @@ struct AppStorageView: View {
             if let banner = vm.appStorageBanner {
                 HStack(spacing: 8) {
                     Image(systemName: banner.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(banner.succeeded ? .green : .red)
+                        .mdForeground(banner.succeeded ? .green : .red)
                     Text(banner.message)
                         .font(.callout)
                     Spacer()
                     Button(L("关闭", "Dismiss")) { vm.appStorageBanner = nil }
                         .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
+                        .mdForeground(.secondary)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 9)
@@ -101,17 +101,13 @@ struct AppStorageView: View {
                     ProgressView()
                     Text(vm.appStorageScanStatus)
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .mdForeground(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if filteredApps.isEmpty {
-                ContentUnavailableView(
-                    L("没有匹配的应用记录", "No Matching Applications"),
-                    systemImage: "square.grid.2x2",
-                    description: Text(vm.appStorageRecords.isEmpty
+                MDEmptyState(title: L("没有匹配的应用记录", "No Matching Applications"), systemImage: "square.grid.2x2", description: vm.appStorageRecords.isEmpty
                                       ? L("点击右上角「重新扫描」分析各应用真实占用。", "Click \"Rescan\" to analyze true per-app storage.")
                                       : L("尝试切换筛选条件或清空搜索词。", "Try switching filters or clearing the search box."))
-                )
             } else {
                 HSplitView {
                     appListPane
@@ -121,13 +117,13 @@ struct AppStorageView: View {
                         appDetailPane(app)
                             .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
                     } else {
-                        ContentUnavailableView(L("请选择左侧应用查看拆解详情", "Select an app to view its breakdown"), systemImage: "sidebar.left")
+                        MDEmptyState(title: L("请选择左侧应用查看拆解详情", "Select an app to view its breakdown"), systemImage: "sidebar.left")
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
             }
         }
-        .task {
+        .mdTask {
             if vm.appStorageRecords.isEmpty {
                 await vm.scanAppStorage()
             }
@@ -197,7 +193,7 @@ struct AppStorageView: View {
 
             Text(vm.appStorageScanStatus)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .mdForeground(.secondary)
                 .lineLimit(1)
 
             Button {
@@ -235,8 +231,8 @@ struct AppStorageView: View {
                                 .font(.caption2.weight(.semibold))
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
-                                .background(Color.orange.opacity(0.2), in: Capsule())
-                                .foregroundStyle(.orange)
+                                .mdFillBackground(Color.orange.opacity(0.2), in: Capsule())
+                                .mdForeground(.orange)
                         } else if app.isRunning {
                             Circle()
                                 .fill(Color.green)
@@ -271,17 +267,17 @@ struct AppStorageView: View {
                         if app.safeCacheBytes > 1_000_000 {
                             Text(L("可清缓存 \(ByteFormatter.string(app.safeCacheBytes))", "Cache \(ByteFormatter.string(app.safeCacheBytes))"))
                                 .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.green)
+                                .mdForeground(.green)
                         } else {
                             Text(app.bundleIdentifier)
                                 .font(.caption2)
-                                .foregroundStyle(.tertiary)
+                                .mdForeground(.mdTertiary)
                                 .lineLimit(1)
                         }
                         Spacer()
                         Text(L("\(app.components.count) 处目录", "\(app.components.count) locs"))
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .mdForeground(.secondary)
                     }
                 }
             }
@@ -306,21 +302,21 @@ struct AppStorageView: View {
                                     .font(.caption.weight(.semibold))
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
-                                    .background(Color.orange.opacity(0.18), in: Capsule())
-                                    .foregroundStyle(.orange)
+                                    .mdFillBackground(Color.orange.opacity(0.18), in: Capsule())
+                                    .mdForeground(.orange)
                             } else if app.isRunning {
                                 Label(L("运行中", "Running"), systemImage: "bolt.fill")
                                     .font(.caption.weight(.medium))
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
-                                    .background(Color.green.opacity(0.16), in: Capsule())
-                                    .foregroundStyle(.green)
+                                    .mdFillBackground(Color.green.opacity(0.16), in: Capsule())
+                                    .mdForeground(.green)
                             }
                         }
 
                         Text(app.bundleIdentifier)
                             .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
+                            .mdForeground(.secondary)
 
                         HStack(spacing: 10) {
                             if app.safeCacheBytes > 0 {
@@ -332,8 +328,8 @@ struct AppStorageView: View {
                                         systemImage: "sparkles"
                                     )
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .tint(.green)
+                                .mdBorderedProminent()
+                                .mdTint(.green)
                                 .controlSize(.small)
                                 .disabled(vm.isAppStorageWorking)
                             }
@@ -347,8 +343,8 @@ struct AppStorageView: View {
                                         systemImage: "trash"
                                     )
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .tint(.orange)
+                                .mdBorderedProminent()
+                                .mdTint(.orange)
                                 .controlSize(.small)
                                 .disabled(vm.isAppStorageWorking)
                             }
@@ -383,7 +379,7 @@ struct AppStorageView: View {
                     ForEach(app.componentsSortedBySize) { comp in
                         HStack(alignment: .top, spacing: 12) {
                             Image(systemName: comp.kind.symbolName)
-                                .foregroundStyle(comp.kind.tintColor)
+                                .mdForeground(comp.kind.tintColor)
                                 .font(.title3)
                                 .frame(width: 24)
                                 .padding(.top, 2)
@@ -397,13 +393,13 @@ struct AppStorageView: View {
                                         .font(.caption2)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
-                                        .background(comp.kind.tintColor.opacity(0.15), in: Capsule())
-                                        .foregroundStyle(comp.kind.tintColor)
+                                        .mdFillBackground(comp.kind.tintColor.opacity(0.15), in: Capsule())
+                                        .mdForeground(comp.kind.tintColor)
 
                                     if comp.isSafeCache {
                                         Text(L("可安全清理", "Safe to Clean"))
                                             .font(.caption2.weight(.medium))
-                                            .foregroundStyle(.green)
+                                            .mdForeground(.green)
                                     }
 
                                     Spacer()
@@ -414,7 +410,7 @@ struct AppStorageView: View {
 
                                 Text(comp.path)
                                     .font(.caption2.monospaced())
-                                    .foregroundStyle(.secondary)
+                                    .mdForeground(.secondary)
                                     .lineLimit(2)
                                     .textSelection(.enabled)
 
@@ -440,8 +436,8 @@ struct AppStorageView: View {
                                             Task { await vm.archiveComponentToExternal(appName: app.name, component: comp) }
                                         }
                                         .font(.caption)
-                                        .buttonStyle(.borderedProminent)
-                                        .tint(.teal)
+                                        .mdBorderedProminent()
+                                        .mdTint(.teal)
                                         .controlSize(.mini)
                                         .disabled(vm.isAppStorageWorking || vm.selectedExternalVolume == nil)
                                     }
@@ -450,7 +446,7 @@ struct AppStorageView: View {
                             }
                         }
                         .padding(12)
-                        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
+                        .mdFillBackground(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
                         .overlay(
                             RoundedRectangle(cornerRadius: 10)
                                 .stroke(Color.primary.opacity(0.06), lineWidth: 1)
@@ -466,7 +462,7 @@ struct AppStorageView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: "message.badge.filled.fill")
-                    .foregroundStyle(.green)
+                    .mdForeground(.green)
                 Text(L("微信空间专项治理建议（防丢聊天记录 & 防沙盒报错）", "WeChat Storage Safety Guide (Preserve Chat History & Sandbox)"))
                     .font(.subheadline.bold())
             }
@@ -485,25 +481,25 @@ struct AppStorageView: View {
                 "3. ⚠️ Sandbox Warning: Never symlink the entire Mac App Store WeChat container to an external drive, as macOS Sandbox may block launch."
             ))
             .font(.caption)
-            .foregroundStyle(.orange)
+            .mdForeground(.orange)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.green.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+        .mdFillBackground(Color.green.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func summaryMiniCard(title: String, value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .mdForeground(.secondary)
             Text(value)
                 .font(.headline.monospacedDigit())
-                .foregroundStyle(color)
+                .mdForeground(color)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .mdMaterialBackground(in: RoundedRectangle(cornerRadius: 10))
     }
 
     private func appIconView(for app: AppStorageRecord, size: CGFloat) -> some View {
@@ -519,7 +515,7 @@ struct AppStorageView: View {
                         .fill(Color.orange.opacity(0.16))
                     Image(systemName: app.isWeChat ? "message.fill" : "shippingbox.fill")
                         .font(.system(size: size * 0.45))
-                        .foregroundStyle(app.isWeChat ? .green : .orange)
+                        .mdForeground(app.isWeChat ? .green : .orange)
                 }
                 .frame(width: size, height: size)
             }

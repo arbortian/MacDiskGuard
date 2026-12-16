@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct OffloadView: View {
-    @Bindable var vm: AppViewModel
+    @ObservedObject var vm: AppViewModel
     @State private var pendingMigrateItem: OffloadItem?
     @State private var pendingDeleteBackupItem: OffloadItem?
     @State private var pendingRestoreItem: OffloadItem?
@@ -26,13 +26,13 @@ struct OffloadView: View {
             if let banner = vm.offloadBanner {
                 HStack(spacing: 8) {
                     Image(systemName: banner.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(banner.succeeded ? .green : .red)
+                        .mdForeground(banner.succeeded ? .green : .red)
                     Text(banner.message)
                         .font(.callout)
                     Spacer()
                     Button(L("关闭", "Dismiss")) { vm.offloadBanner = nil }
                         .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
+                        .mdForeground(.secondary)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -56,18 +56,14 @@ struct OffloadView: View {
                     ProgressView()
                     Text(L("正在扫描内置盘工具链与外置盘软链状态...", "Scanning internal toolchains & external symlinks..."))
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .mdForeground(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if vm.offloadItems.isEmpty {
-                ContentUnavailableView(
-                    L("未检测到待迁移的大体积工具链", "No Large Toolchains Detected"),
-                    systemImage: "externaldrive.badge.plus",
-                    description: Text(L(
+                MDEmptyState(title: L("未检测到待迁移的大体积工具链", "No Large Toolchains Detected"), systemImage: "externaldrive.badge.plus", description: L(
                         "你可以点击右上角「添加自定义目录」选择任意大文件夹迁移到外置硬盘。",
                         "Click \"Add Custom Folder\" above to offload any large directory to an external drive."
                     ))
-                )
             } else {
                 List {
                     if !localItems.isEmpty {
@@ -88,11 +84,11 @@ struct OffloadView: View {
                             HStack {
                                 Label(L("可迁移至外置盘（当前占用内置盘）", "Ready to Offload (Currently on Internal SSD)"), systemImage: "internaldrive")
                                     .font(.headline)
-                                    .foregroundStyle(.orange)
+                                    .mdForeground(.orange)
                                 Spacer()
                                 Text(L("合计可腾出 \(ByteFormatter.string(vm.totalLocalOffloadableBytes))", "\(ByteFormatter.string(vm.totalLocalOffloadableBytes)) offloadable"))
                                     .font(.subheadline.monospacedDigit())
-                                    .foregroundStyle(.secondary)
+                                    .mdForeground(.secondary)
                             }
                         }
                     }
@@ -118,11 +114,11 @@ struct OffloadView: View {
                             HStack {
                                 Label(L("已迁移到外置盘（软链接生效中）", "Offloaded to External Drive (Active Symlinks)"), systemImage: "link.circle.fill")
                                     .font(.headline)
-                                    .foregroundStyle(.teal)
+                                    .mdForeground(.teal)
                                 Spacer()
                                 Text(L("\(migratedItems.count) 项", "\(migratedItems.count) item(s)"))
                                     .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                                    .mdForeground(.secondary)
                             }
                         }
                     }
@@ -130,7 +126,7 @@ struct OffloadView: View {
                 .listStyle(.inset)
             }
         }
-        .task {
+        .mdTask {
             if vm.offloadItems.isEmpty {
                 await vm.refreshOffloadItems()
             }
@@ -175,7 +171,7 @@ struct OffloadView: View {
                     "Uses ditto to copy files back to \(item.localPath) and replaces the symlink (requires ~\(ByteFormatter.string(item.migratedSizeBytes)) free space)."
                 ))
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .mdForeground(.secondary)
                 Toggle(L("迁回完成后自动删除外置盘上的副本", "Delete external drive copy after restore succeeds"), isOn: $removeExternalCopyOnRestore)
                 HStack {
                     Spacer()
@@ -185,7 +181,7 @@ struct OffloadView: View {
                         pendingRestoreItem = nil
                         Task { await vm.restoreOffloadItemToInternal(item, removeExternalCopy: removeCopy) }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .mdBorderedProminent()
                 }
             }
             .padding(20)
@@ -204,7 +200,7 @@ struct OffloadView: View {
                         "Copies via ditto with integrity verification and creates a POSIX symlink — zero config changes needed"
                     ))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mdForeground(.secondary)
                 }
 
                 Spacer()
@@ -233,7 +229,7 @@ struct OffloadView: View {
                         systemImage: "externaldrive.trianglebadge.exclamationmark"
                     )
                     .font(.callout)
-                    .foregroundStyle(.orange)
+                    .mdForeground(.orange)
                 } else {
                     Text(L("目标外置盘：", "Target Drive:"))
                         .font(.callout.weight(.medium))
@@ -253,11 +249,11 @@ struct OffloadView: View {
                         if vol.supportsPosixSymlinks {
                             Label(L("支持 POSIX 权限与软链", "POSIX Symlinks Supported"), systemImage: "checkmark.seal.fill")
                                 .font(.caption)
-                                .foregroundStyle(.green)
+                                .mdForeground(.green)
                         } else {
                             Label(L("非 APFS/HFS+，不建议放开发工具链", "Not APFS/HFS+ — incompatible with symlinks"), systemImage: "exclamationmark.triangle.fill")
                                 .font(.caption)
-                                .foregroundStyle(.red)
+                                .mdForeground(.red)
                         }
                     }
                 }
@@ -287,7 +283,7 @@ private struct OffloadLocalRow: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "folder.fill.badge.gearshape")
                 .font(.title2)
-                .foregroundStyle(.orange)
+                .mdForeground(.orange)
                 .padding(.top, 2)
 
             VStack(alignment: .leading, spacing: 5) {
@@ -303,8 +299,8 @@ private struct OffloadLocalRow: View {
                         .font(.caption2)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.red.opacity(0.14), in: Capsule())
-                        .foregroundStyle(.red)
+                        .mdFillBackground(Color.red.opacity(0.14), in: Capsule())
+                        .mdForeground(.red)
                     }
 
                     Spacer()
@@ -315,12 +311,12 @@ private struct OffloadLocalRow: View {
 
                 Text(item.description)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mdForeground(.secondary)
 
                 HStack(spacing: 10) {
                     Text(item.localPath)
                         .font(.caption2.monospaced())
-                        .foregroundStyle(.tertiary)
+                        .mdForeground(.mdTertiary)
                         .lineLimit(1)
                         .truncationMode(.middle)
 
@@ -341,8 +337,8 @@ private struct OffloadLocalRow: View {
                     } label: {
                         Label(L("一键迁移到外置盘", "Offload to Drive"), systemImage: "arrow.right.circle.fill")
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.teal)
+                    .mdBorderedProminent()
+                    .mdTint(.teal)
                     .controlSize(.small)
                     .disabled(isWorking || selectedVolume == nil || !(selectedVolume?.supportsPosixSymlinks ?? false))
                 }
@@ -372,7 +368,7 @@ private struct OffloadMigratedRow: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: targetInfo.available ? "link.circle.fill" : "exclamationmark.triangle.fill")
                 .font(.title2)
-                .foregroundStyle(targetInfo.available ? .teal : .red)
+                .mdForeground(targetInfo.available ? .teal : .red)
                 .padding(.top, 2)
 
             VStack(alignment: .leading, spacing: 6) {
@@ -384,25 +380,25 @@ private struct OffloadMigratedRow: View {
                         .font(.caption2.weight(.semibold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background((targetInfo.available ? Color.teal : Color.red).opacity(0.16), in: Capsule())
-                        .foregroundStyle(targetInfo.available ? .teal : .red)
+                        .mdFillBackground((targetInfo.available ? Color.teal : Color.red).opacity(0.16), in: Capsule())
+                        .mdForeground(targetInfo.available ? .teal : .red)
 
                     Spacer()
 
                     Text(targetInfo.available ? ByteFormatter.string(targetInfo.size) : L("离线", "Offline"))
                         .font(.headline.monospacedDigit())
-                        .foregroundStyle(targetInfo.available ? .primary : .secondary)
+                        .mdForeground(targetInfo.available ? .primary : .secondary)
                 }
 
                 Text(L("软链指向：", "Symlink: ") + "\(item.localPath)  →  \(targetInfo.path)")
                     .font(.caption2.monospaced())
-                    .foregroundStyle(.secondary)
+                    .mdForeground(.secondary)
                     .lineLimit(2)
 
                 if item.backupPath != nil {
                     HStack(spacing: 8) {
                         Image(systemName: "archivebox.fill")
-                            .foregroundStyle(.orange)
+                            .mdForeground(.orange)
                         Text(L(
                             "仍保留本地旧备份（占 \(ByteFormatter.string(item.backupSizeBytes))）。验证编译/插件正常后，点右侧「删除旧备份」即可真正释放内置盘空间！",
                             "Local backup preserved (\(ByteFormatter.string(item.backupSizeBytes))). Verify your apps work properly, then click \"Delete Backup\" to reclaim internal SSD space!"
@@ -410,7 +406,7 @@ private struct OffloadMigratedRow: View {
                         .font(.caption)
                     }
                     .padding(8)
-                    .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                    .mdFillBackground(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
                 }
 
                 HStack(spacing: 10) {
@@ -438,8 +434,8 @@ private struct OffloadMigratedRow: View {
                                 systemImage: "trash.fill"
                             )
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.green)
+                        .mdBorderedProminent()
+                        .mdTint(.green)
                         .controlSize(.small)
                         .disabled(isWorking || !targetInfo.available)
                     } else {
@@ -467,13 +463,13 @@ private struct MigrateConfirmSheet: View {
             HStack(spacing: 10) {
                 Image(systemName: "externaldrive.fill.badge.plus")
                     .font(.largeTitle)
-                    .foregroundStyle(.teal)
+                    .mdForeground(.teal)
                 VStack(alignment: .leading) {
                     Text(L("确认迁移「\(item.title)」", "Confirm Offload: \"\(item.title)\""))
                         .font(.title3.bold())
                     Text(L("大小约 \(ByteFormatter.string(item.localSizeBytes))", "Approx. \(ByteFormatter.string(item.localSizeBytes))"))
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .mdForeground(.secondary)
                 }
             }
 
@@ -488,12 +484,12 @@ private struct MigrateConfirmSheet: View {
             .font(.caption.monospaced())
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .mdFillBackground(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
 
             if !item.runningAppNames.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
+                        .mdForeground(.red)
                     Text(L(
                         "检测到可能占用该工具链的应用正在运行（\(item.runningAppNames.joined(separator: ", "))），建议先停止编译或退出相关 IDE。",
                         "Related apps currently running (\(item.runningAppNames.joined(separator: ", "))). Quit them before offloading."
@@ -501,7 +497,7 @@ private struct MigrateConfirmSheet: View {
                     .font(.caption)
                 }
                 .padding(10)
-                .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                .mdFillBackground(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
             }
 
             Toggle(
@@ -514,8 +510,8 @@ private struct MigrateConfirmSheet: View {
                 Spacer()
                 Button(L("取消", "Cancel"), role: .cancel, action: onCancel)
                 Button(L("开始无损迁移", "Start Offload"), action: onConfirm)
-                    .buttonStyle(.borderedProminent)
-                    .tint(.teal)
+                    .mdBorderedProminent()
+                    .mdTint(.teal)
             }
         }
         .padding(20)

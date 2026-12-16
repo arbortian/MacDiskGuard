@@ -90,12 +90,13 @@
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 26px;
+      gap: 18px;
       font-size: 14px;
       color: var(--text-muted);
     }
 
     .nav-links a:hover { color: var(--text); }
+    .nav-links a { white-space: nowrap; }
 
     .nav-actions {
       display: flex;
@@ -142,6 +143,7 @@
       border-radius: 999px;
       border: 1px solid transparent;
       cursor: pointer;
+      white-space: nowrap;
       transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
@@ -518,16 +520,25 @@
 
     .footer-links a:hover { color: var(--text); }
 
+    @media (max-width: 1100px) {
+      .nav-github { display: none; }
+    }
+
     @media (max-width: 900px) {
       .grid-3 { grid-template-columns: 1fr; }
       .showcase { grid-template-columns: 1fr; padding: 24px; }
       .trust-grid { grid-template-columns: repeat(2, 1fr); }
       .nav-links { display: none; }
+      .nav-github { display: none; }
     }
 
     @media (max-width: 560px) {
       .trust-grid { grid-template-columns: 1fr; }
       .hero { padding-top: 56px; }
+      .nav-inner { gap: 10px; }
+      .nav-actions { gap: 8px; }
+      .nav-actions .btn { padding: 8px 12px; font-size: 13px; }
+      .nav-actions .local-dmg-link { display: none; }
     }
   </style>
 </head>
@@ -550,8 +561,9 @@
           <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
           <button class="lang-btn" id="btn-zh" onclick="setLang('zh')">中文</button>
         </div>
-        <a class="btn btn-ghost" href="https://github.com/arbortian/MacDiskGuard" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn btn-gold" href="https://github.com/arbortian/MacDiskGuard/releases/latest/download/MacDiskGuard-1.3.0-Universal.dmg" data-i18n="nav_download">Free Download</a>
+        <a class="btn btn-ghost nav-github" href="https://github.com/arbortian/MacDiskGuard" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-ghost local-dmg-link" href="https://doc.xgpiao.net/diskguard/MacDiskGuard-1.3.1-Universal.dmg" data-i18n="nav_download_cn">China Mirror</a>
+        <a class="btn btn-gold" href="https://github.com/arbortian/MacDiskGuard/releases/latest/download/MacDiskGuard-1.3.1-Universal.dmg" data-i18n="nav_download">Free Download</a>
       </div>
     </div>
   </header>
@@ -562,7 +574,7 @@
         <img class="hero-icon" src="icon.png" alt="MacDiskGuard Icon" />
         <div class="pill">
           <span class="pill-dot"></span>
-          <span data-i18n="hero_pill">v1.3.0 Out Now · Universal (Apple Silicon &amp; Intel) · Apple Notarized · EN / 中文</span>
+          <span data-i18n="hero_pill">v1.3.1 Out Now · Universal (Apple Silicon &amp; Intel) · Apple Notarized · EN / 中文</span>
         </div>
 
         <h1 data-i18n-html="hero_title">
@@ -575,8 +587,11 @@
         </p>
 
         <div class="hero-cta">
-          <a class="btn btn-gold btn-lg" href="https://github.com/arbortian/MacDiskGuard/releases/latest/download/MacDiskGuard-1.3.0-Universal.dmg" data-i18n="hero_cta_dl">
+          <a class="btn btn-gold btn-lg" href="https://github.com/arbortian/MacDiskGuard/releases/latest/download/MacDiskGuard-1.3.1-Universal.dmg" data-i18n="hero_cta_dl">
             ⬇️ Download Universal DMG
+          </a>
+          <a class="btn btn-ghost btn-lg local-dmg-link" href="https://doc.xgpiao.net/diskguard/MacDiskGuard-1.3.1-Universal.dmg" data-i18n="hero_cta_cn">
+            ⬇️ China Server Download
           </a>
           <a class="btn btn-ghost btn-lg" href="https://github.com/arbortian/MacDiskGuard/releases/latest" target="_blank" rel="noopener" data-i18n="hero_cta_notes">
             Release Notes
@@ -587,13 +602,15 @@
         </div>
 
         <div class="hero-meta">
-          <span data-i18n="meta_os">macOS 14.0+</span>
+          <span data-i18n="meta_os">macOS 12.0+</span>
           <span>·</span>
           <span data-i18n="meta_arch">Apple Silicon (M1–M4) &amp; Intel</span>
           <span>·</span>
           <span data-i18n="meta_notary">Developer ID Signed &amp; Apple Notarized</span>
           <span>·</span>
           <span data-i18n="meta_mit">MIT Open Source</span>
+          <span>·</span>
+          <span data-i18n="meta_cn">China mirror: doc.xgpiao.net</span>
         </div>
 
         <div class="hero-shot-wrap">
@@ -730,10 +747,18 @@
 
           <div class="sha-bar">
             <div>
-              <strong style="color: var(--gold); margin-right: 8px;">v1.3.0 DMG SHA-256</strong>
-              <code id="sha-value">d01c37797510375295709109ea17670e65588a99c159566217ce2811271b3ba2</code>
+              <strong style="color: var(--gold); margin-right: 8px;">v1.3.1 DMG SHA-256</strong>
+              <code id="sha-value">a71705e62c2f49910ab855e7c01a0317d511b93099f2e25722b706805693a7b6</code>
             </div>
             <button class="copy-btn" onclick="copySHA(this)" data-i18n="copy_sha">Copy SHA-256</button>
+          </div>
+
+          <div class="sha-bar">
+            <div>
+              <strong style="color: var(--gold); margin-right: 8px;" data-i18n="cn_mirror_label">China Server Download</strong>
+              <code id="local-dmg-url">https://doc.xgpiao.net/diskguard/MacDiskGuard-1.3.1-Universal.dmg</code>
+            </div>
+            <a class="copy-btn local-dmg-link" href="https://doc.xgpiao.net/diskguard/MacDiskGuard-1.3.1-Universal.dmg" data-i18n="cn_mirror_btn">Download from China Server</a>
           </div>
         </div>
       </div>
@@ -753,7 +778,7 @@
           </details>
           <details>
             <summary data-i18n="q2">Does it support Intel Macs as well as Apple Silicon?</summary>
-            <p data-i18n-html="a2">Yes! Every release ships as a <strong>Universal Binary (arm64 + x86_64)</strong> compatible with both Apple Silicon (M1–M4) and Intel Macs running macOS 14.0 (Sonoma) or newer.</p>
+            <p data-i18n-html="a2">Yes! Every release ships as a <strong>Universal Binary (arm64 + x86_64)</strong> compatible with both Apple Silicon (M1–M4) and Intel Macs running macOS 12.0 (Monterey) or newer.</p>
           </details>
           <details>
             <summary data-i18n="q3">Can I switch between English and Chinese inside the app?</summary>
@@ -789,16 +814,21 @@
         nav_trust: 'Security',
         nav_faq: 'FAQ',
         nav_download: 'Free Download',
-        hero_pill: 'v1.3.0 Out Now · Universal (Apple Silicon & Intel) · Apple Notarized · EN / 中文',
+        nav_download_cn: 'China Mirror',
+        hero_pill: 'v1.3.1 Out Now · Universal (Apple Silicon & Intel) · Apple Notarized · EN / 中文',
         hero_title: 'Unmask What’s Eating Your Mac’s<br /><span class="text-gold-gradient">Mysterious “System Data”</span>',
         hero_sub: 'A free, open-source native SwiftUI storage guardian for macOS. Go beyond basic cache cleaners: inspect true per-app footprints, catch uninstalled leftovers, and offload 10GB+ dev toolchains to external APFS drives losslessly.',
         hero_cta_dl: '⬇️ Download Universal DMG',
+        hero_cta_cn: '⬇️ China Server Download',
         hero_cta_notes: 'Release Notes',
         hero_cta_gh: '⭐ View on GitHub',
-        meta_os: 'macOS 14.0+',
+        meta_os: 'macOS 12.0+',
         meta_arch: 'Apple Silicon (M1–M4) & Intel',
         meta_notary: 'Developer ID Signed & Apple Notarized',
         meta_mit: 'MIT Open Source',
+        meta_cn: 'China mirror: doc.xgpiao.net',
+        cn_mirror_label: 'China Server Download',
+        cn_mirror_btn: 'Download from China Server',
         why_title: 'Why ordinary cache cleaners can’t save a 256 GB Mac',
         why_sub: 'We dissected real-world macOS "System Data" bloat and built targeted tools for the gigabytes traditional cleaners miss or dare not touch.',
         why1_t: 'Caches are tiny; real hogs hide deeper',
@@ -843,7 +873,7 @@
         q1: 'Why does MacDiskGuard ask for Full Disk Access?',
         a1: 'macOS blocks apps from measuring protected folders like <code>~/Library/Containers</code> and system diagnostics by default. Enabling Full Disk Access in <strong>System Settings → Privacy &amp; Security → Full Disk Access</strong> lets MacDiskGuard show accurate storage totals. Everything stays 100% local on your Mac.',
         q2: 'Does it support Intel Macs as well as Apple Silicon?',
-        a2: 'Yes! Every release ships as a <strong>Universal Binary (arm64 + x86_64)</strong> compatible with both Apple Silicon (M1–M4) and Intel Macs running macOS 14.0 (Sonoma) or newer.',
+        a2: 'Yes! Every release ships as a <strong>Universal Binary (arm64 + x86_64)</strong> compatible with both Apple Silicon (M1–M4) and Intel Macs running macOS 12.0 (Monterey) or newer.',
         q3: 'Can I switch between English and Chinese inside the app?',
         a3: 'Yes! Starting with v1.3.0, MacDiskGuard automatically matches your macOS system language and includes a live globe switcher in the top toolbar to toggle between English and 简体中文 instantly without restarting.',
         q4: 'What happens if I unplug my external drive after offloading a toolchain?',
@@ -858,16 +888,21 @@
         nav_trust: '安全与校验',
         nav_faq: '常见问题',
         nav_download: '免费下载',
-        hero_pill: 'v1.3.0 已发布 · Apple Silicon & Intel 通用 · Apple 官方公证 · 原生中英双语',
+        nav_download_cn: '国内下载',
+        hero_pill: 'v1.3.1 已发布 · Apple Silicon & Intel 通用 · Apple 官方公证 · 原生中英双语',
         hero_title: '揪出吞噬 Mac 硬盘的<br /><span class="text-gold-gradient">「系统数据」真正元凶</span>',
         hero_sub: '专为 macOS 打造的原生 SwiftUI 免费开源磁盘治理工具。不止于清缓存：透视每个 App 的隐藏占用、揪出已卸载残留、将 10GB+ 开发工具链无损迁移到外置硬盘。',
         hero_cta_dl: '⬇️ 下载通用安装包',
+        hero_cta_cn: '⬇️ 国内服务器下载',
         hero_cta_notes: '查看更新日志',
         hero_cta_gh: '⭐ GitHub 开源仓库',
-        meta_os: '支持 macOS 14.0+',
+        meta_os: '支持 macOS 12.0+',
         meta_arch: 'Apple Silicon (M1–M4) & Intel',
         meta_notary: 'Developer ID 签名 + Apple 公证',
         meta_mit: 'MIT 协议永久免费',
+        meta_cn: '国内镜像：doc.xgpiao.net',
+        cn_mirror_label: '国内服务器下载',
+        cn_mirror_btn: '从国内服务器下载',
         why_title: '为什么普通清缓存软件救不了你的 256GB Mac？',
         why_sub: '我们把真实 Mac 上不断膨胀的「系统数据」彻底拆开，专治传统清理工具扫不到、不敢删、治标不治本的顽疾。',
         why1_t: 'Caches 只有几十 MB，大头藏在深处',
@@ -912,7 +947,7 @@
         q1: '首次打开为什么要授予「完全磁盘访问权限」？',
         a1: 'macOS 默认会屏蔽第三方应用读取 <code>~/Library/Containers</code>（如微信沙盒容器）与部分系统数据目录。在 <strong>系统设置 → 隐私与安全性 → 完全磁盘访问权限</strong> 中勾选 MacDiskGuard 并重启后，即可完整统计所有隐藏空间。App 完全本地运行，不会上传任何文件信息。',
         q2: '支持老款 Intel Mac 吗？',
-        a2: '支持！发布的安装包为 <strong>Universal Binary（arm64 + x86_64）</strong>，只要系统为 macOS 14.0（Sonoma）及以上，Apple Silicon（M1–M4）和 Intel 芯片 Mac 均可原生运行。',
+        a2: '支持！发布的安装包为 <strong>Universal Binary（arm64 + x86_64）</strong>，只要系统为 macOS 12.0（Monterey）及以上，Apple Silicon（M1–M4）和 Intel 芯片 Mac 均可原生运行。',
         q3: 'App 内可以自由切换中英文吗？',
         a3: '可以！从 v1.3.0 开始，MacDiskGuard 默认自动跟随 macOS 系统语言，同时在顶部工具栏提供地球仪切换按钮，无需重启即可在简体中文与 English 之间一键切换。',
         q4: '把开发工具链迁移到外置盘后，平时拔掉外置盘会影响 Mac 正常使用吗？',
@@ -930,6 +965,27 @@
       const saved = localStorage.getItem('macdiskguard_lang');
       if (saved === 'zh' || saved === 'en') return saved;
       return (navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    }
+
+    const LOCAL_DMG_FILE = 'MacDiskGuard-1.3.1-Universal.dmg';
+    const LOCAL_DMG_FALLBACK = 'https://doc.xgpiao.net/diskguard/' + LOCAL_DMG_FILE;
+
+    function resolveLocalDmgUrl() {
+      const path = location.pathname.replace(/index\.html$/i, '');
+      const hostedInDiskguard = /\/diskguard\/?$/.test(path);
+      if ((location.protocol === 'http:' || location.protocol === 'https:') && hostedInDiskguard) {
+        return new URL(LOCAL_DMG_FILE, location.href).href;
+      }
+      return LOCAL_DMG_FALLBACK;
+    }
+
+    function applyLocalDmgLinks() {
+      const url = resolveLocalDmgUrl();
+      document.querySelectorAll('.local-dmg-link').forEach((el) => {
+        el.setAttribute('href', url);
+      });
+      const urlEl = document.getElementById('local-dmg-url');
+      if (urlEl) urlEl.textContent = url;
     }
 
     function setLang(lang) {
@@ -960,6 +1016,7 @@
       });
     }
 
+    applyLocalDmgLinks();
     setLang(detectInitialLang());
   </script>
 </body>

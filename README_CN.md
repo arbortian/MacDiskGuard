@@ -9,7 +9,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/macOS-14.0%2B-black?logo=apple" alt="macOS 14+" />
+    <img src="https://img.shields.io/badge/macOS-12.0%2B-black?logo=apple" alt="macOS 12+" />
     <img src="https://img.shields.io/badge/Arch-Universal%20(Apple%20Silicon%20%26%20Intel)-D4A238" alt="Universal" />
     <img src="https://img.shields.io/badge/Apple-Notarized%20%26%20Signed-34C759?logo=apple" alt="Apple Notarized" />
     <img src="https://img.shields.io/badge/UI-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%2F%20English-0A84FF" alt="Bilingual" />
@@ -18,7 +18,7 @@
 
   <p>
     <a href="https://github.com/arbortian/MacDiskGuard/releases/latest">
-      <strong>⬇️ 下载最新通用安装包（v1.3.0 Universal DMG · 中英双语 · Apple 公证免弹窗）</strong>
+      <strong>⬇️ 下载最新通用安装包（v1.3.1 Universal DMG · 中英双语 · Apple 公证免弹窗）</strong>
     </a>
   </p>
 </div>
@@ -94,7 +94,7 @@
 ## 安装与使用
 
 ### 方式 A：下载 `.dmg` 安装（推荐）
-1. 下载最新通用版 `MacDiskGuard-1.3.0-Universal.dmg`（同时支持 Apple Silicon 与 Intel Mac）
+1. 下载最新通用版 `MacDiskGuard-1.3.1-Universal.dmg`（同时支持 Apple Silicon 与 Intel Mac）
 2. 双击打开 DMG，将 `MacDiskGuard.app` 拖入右侧「应用程序」文件夹
 3. 首次打开后，点击顶部橙色提示条授予 **「完全磁盘访问权限」**，即可完整扫描沙盒容器与系统数据
 
@@ -131,7 +131,7 @@ xcrun notarytool store-credentials "MacDiskGuard-Notary" \
 
 # 一键打包 Universal App + 制作 DMG + 提交苹果公证与装订
 REBUILD_APP=1 ./scripts/build_dmg.sh
-./scripts/notarize.sh dist/MacDiskGuard-1.3.0-Universal.dmg
+./scripts/notarize.sh dist/MacDiskGuard-1.3.1-Universal.dmg
 ```
 
 ---

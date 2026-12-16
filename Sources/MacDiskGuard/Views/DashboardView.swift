@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DashboardView: View {
-    @Bindable var vm: AppViewModel
+    @ObservedObject var vm: AppViewModel
 
     var body: some View {
         ScrollView {
@@ -35,7 +35,7 @@ struct DashboardView: View {
                         .font(.title.bold().monospacedDigit())
                     Text(L("已使用", "Used"))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .mdForeground(.secondary)
                 }
             }
             .frame(width: 112, height: 112)
@@ -49,8 +49,8 @@ struct DashboardView: View {
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background((vm.overview.isCriticalSpace ? Color.red : Color.orange).opacity(0.18), in: Capsule())
-                            .foregroundStyle(vm.overview.isCriticalSpace ? .red : .orange)
+                            .mdFillBackground((vm.overview.isCriticalSpace ? Color.red : Color.orange).opacity(0.18), in: Capsule())
+                            .mdForeground(vm.overview.isCriticalSpace ? .red : .orange)
                     }
                 }
 
@@ -59,11 +59,11 @@ struct DashboardView: View {
                     "Capacity \(ByteFormatter.string(vm.overview.totalBytes)) · \(ByteFormatter.string(vm.overview.availableBytes)) available"
                 ))
                 .font(.callout.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .mdForeground(.secondary)
 
                 Text(vm.scanStatusText)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mdForeground(.secondary)
 
                 HStack(spacing: 12) {
                     Button {
@@ -71,7 +71,7 @@ struct DashboardView: View {
                     } label: {
                         Label(vm.isScanning ? L("扫描中...", "Scanning...") : L("立即全面扫描", "Scan Now"), systemImage: "magnifyingglass")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .mdBorderedProminent()
                     .disabled(vm.isScanning)
 
                     Button {
@@ -101,7 +101,7 @@ struct DashboardView: View {
             Spacer()
         }
         .padding(20)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .mdMaterialBackground(in: RoundedRectangle(cornerRadius: 16))
     }
 
     private var categoryGrid: some View {
@@ -119,7 +119,7 @@ struct DashboardView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 Image(systemName: category.symbolName)
-                                    .foregroundStyle(category.accentColor)
+                                    .mdForeground(category.accentColor)
                                     .font(.title3)
                                 Spacer()
                                 Text(ByteFormatter.string(total))
@@ -129,11 +129,11 @@ struct DashboardView: View {
                                 .font(.subheadline.weight(.semibold))
                             Text(L("\(count) 项检测结果", "\(count) item(s) found"))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .mdForeground(.secondary)
                         }
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+                        .mdFillBackground(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)
                                 .stroke(Color.primary.opacity(0.06), lineWidth: 1)
@@ -149,7 +149,7 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Image(systemName: "externaldrive.fill.badge.checkmark")
-                    .foregroundStyle(.teal)
+                    .mdForeground(.teal)
                 Text(L("检测到大容量外置磁盘（支持一键冷数据迁移）", "External Drive Detected (Zero-Loss Symlink Offload Ready)"))
                     .font(.headline)
                 Spacer()
@@ -158,8 +158,8 @@ struct DashboardView: View {
                 } label: {
                     Label(L("去外置盘迁移", "Open Offload"), systemImage: "arrow.right.circle.fill")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.teal)
+                .mdBorderedProminent()
+                .mdTint(.teal)
                 .controlSize(.small)
             }
             Text(L(
@@ -167,30 +167,30 @@ struct DashboardView: View {
                 "Offload heavy toolchains (~/.platformio, ~/.espressif, Xcode Archives, Cargo, npm) to an APFS external drive via symlinks with zero breakage."
             ))
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .mdForeground(.secondary)
 
             HStack(spacing: 12) {
                 ForEach(vm.overview.externalVolumes) { vol in
                     HStack(spacing: 8) {
                         Image(systemName: "externaldrive.fill")
-                            .foregroundStyle(.teal)
+                            .mdForeground(.teal)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(vol.name)
                                 .font(.subheadline.weight(.medium))
                             Text(L("可用 \(ByteFormatter.string(vol.availableBytes)) / \(ByteFormatter.string(vol.totalBytes))", "\(ByteFormatter.string(vol.availableBytes)) free / \(ByteFormatter.string(vol.totalBytes))"))
                                 .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .mdForeground(.secondary)
                         }
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(Color.teal.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
+                    .mdFillBackground(Color.teal.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
                 }
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .mdMaterialBackground(in: RoundedRectangle(cornerRadius: 14))
     }
 
     private var topHogsCard: some View {
@@ -210,7 +210,7 @@ struct DashboardView: View {
                      ? L("正在扫描分析中...", "Scanning and analyzing...")
                      : L("暂无扫描结果，请点击上方“立即全面扫描”。", "No results yet. Click \"Scan Now\" above to start."))
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .mdForeground(.secondary)
                 .padding(.vertical, 12)
             } else {
                 let topItems = Array(vm.items.sorted { $0.sizeBytes > $1.sizeBytes }.prefix(6))
@@ -220,7 +220,7 @@ struct DashboardView: View {
                     ForEach(topItems) { item in
                         HStack(spacing: 12) {
                             Image(systemName: item.risk.symbolName)
-                                .foregroundStyle(item.risk.badgeColor)
+                                .mdForeground(item.risk.badgeColor)
                                 .frame(width: 18)
 
                             VStack(alignment: .leading, spacing: 4) {
@@ -256,6 +256,6 @@ struct DashboardView: View {
             }
         }
         .padding(16)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14))
+        .mdFillBackground(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14))
     }
 }

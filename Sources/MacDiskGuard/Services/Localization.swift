@@ -1,5 +1,4 @@
 import Foundation
-import Observation
 
 enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     case system
@@ -17,22 +16,22 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-@MainActor
-@Observable
-final class LanguageManager {
-    static let shared = LanguageManager()
-    private nonisolated static let storageKey = "MacDiskGuard.appLanguage"
+private enum LanguageCache {
+    static let lock = NSLock()
+    static var isEnglish: Bool = false
+}
 
-    var selection: AppLanguage {
+@MainActor
+final class LanguageManager: ObservableObject {
+    static let shared = LanguageManager()
+    private static let storageKey = "MacDiskGuard.appLanguage"
+
+    @Published var selection: AppLanguage {
         didSet {
             UserDefaults.standard.set(selection.rawValue, forKey: Self.storageKey)
             Self.syncAtomicFlag(selection)
         }
     }
-
-    private nonisolated(unsafe) static var cachedIsEnglish: Bool = computeIsEnglish(
-        AppLanguage(rawValue: UserDefaults.standard.string(forKey: storageKey) ?? "") ?? .system
-    )
 
     private init() {
         let saved = AppLanguage(rawValue: UserDefaults.standard.string(forKey: Self.storageKey) ?? "") ?? .system
@@ -45,11 +44,16 @@ final class LanguageManager {
     }
 
     nonisolated static var currentIsEnglish: Bool {
-        cachedIsEnglish
+        LanguageCache.lock.lock()
+        defer { LanguageCache.lock.unlock() }
+        return LanguageCache.isEnglish
     }
 
     private nonisolated static func syncAtomicFlag(_ lang: AppLanguage) {
-        cachedIsEnglish = computeIsEnglish(lang)
+        let value = computeIsEnglish(lang)
+        LanguageCache.lock.lock()
+        LanguageCache.isEnglish = value
+        LanguageCache.lock.unlock()
     }
 
     private nonisolated static func computeIsEnglish(_ lang: AppLanguage) -> Bool {
@@ -65,7 +69,7 @@ final class LanguageManager {
     }
 }
 
-/// SwiftUI 主线程双语助手：自动订阅 LanguageManager.shared 实现界面实时切换
+/// SwiftUI 主线程双语助手：界面需观察 LanguageManager 才会随语言切换刷新
 @MainActor
 func L(_ zh: String, _ en: String) -> String {
     LanguageManager.shared.isEnglish ? en : zh

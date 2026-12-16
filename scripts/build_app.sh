@@ -2,8 +2,8 @@
 set -euo pipefail
 
 APP_NAME="MacDiskGuard"
-APP_VERSION="${APP_VERSION:-1.3.0}"
-BUILD_NUMBER="${BUILD_NUMBER:-3}"
+APP_VERSION="${APP_VERSION:-1.3.1}"
+BUILD_NUMBER="${BUILD_NUMBER:-4}"
 BUNDLE_ID="${BUNDLE_ID:-com.tianguo.MacDiskGuard}"
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_BUNDLE="$ROOT_DIR/dist/${APP_NAME}.app"
@@ -16,10 +16,10 @@ cd "$ROOT_DIR"
 
 if [[ "$BUILD_UNIVERSAL" == "1" ]]; then
   echo "==> 1. 编译通用架构 Release 版本（Apple Silicon arm64 + Intel x86_64）..."
-  echo "    [1/2] 编译 arm64-apple-macosx14.0 ..."
-  swift build -c release --triple arm64-apple-macosx14.0
-  echo "    [2/2] 编译 x86_64-apple-macosx14.0 ..."
-  swift build -c release --triple x86_64-apple-macosx14.0
+  echo "    [1/2] 编译 arm64-apple-macosx12.0 ..."
+  swift build -c release --triple arm64-apple-macosx12.0
+  echo "    [2/2] 编译 x86_64-apple-macosx12.0 ..."
+  swift build -c release --triple x86_64-apple-macosx12.0
 
   ARM64_BIN="$ROOT_DIR/.build/arm64-apple-macosx/release/$APP_NAME"
   X86_64_BIN="$ROOT_DIR/.build/x86_64-apple-macosx/release/$APP_NAME"
@@ -80,7 +80,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
     <key>CFBundleVersion</key>
     <string>${BUILD_NUMBER}</string>
     <key>LSMinimumSystemVersion</key>
-    <string>14.0</string>
+    <string>12.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSPrincipalClass</key>
