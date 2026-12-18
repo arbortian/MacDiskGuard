@@ -1,8 +1,8 @@
 <div align="center">
   <img src="Resources/Assets.xcassets/AppIcon.appiconset/icon_128x128_2x.png" width="112" height="112" alt="MacDiskGuard Icon" />
   <h1>MacDiskGuard</h1>
-  <p><strong>面向 macOS 的「系统数据」透视、应用空间治理与外置盘无损迁移工具</strong></p>
-  <p>不只是清缓存，而是：找出谁在往系统数据里塞垃圾 → 按 App 拆解治理 → 分级安全清理 → 把大体积工具链无损迁到外置盘</p>
+  <p><strong>免费 macOS 安全卸载、系统数据透视与磁盘清理工具</strong></p>
+  <p>可以把 Mac 应用连同残留、沙盒容器、Preferences 和启动项一起安全卸载到废纸篓；同时找出系统数据膨胀、分级清理缓存，并把大体积工具链无损迁到外置盘。</p>
 
   <p>
     <a href="README.md">English</a> &nbsp;|&nbsp; <strong>简体中文</strong>
@@ -20,6 +20,8 @@
     <a href="https://github.com/arbortian/MacDiskGuard/releases/latest">
       <strong>⬇️ 下载最新通用安装包（v1.3.2 Universal DMG · 中英双语 · Apple 公证免弹窗）</strong>
     </a>
+    &nbsp;·&nbsp;
+    <a href="https://arbortian.github.io/MacDiskGuard/?lang=zh">官网</a>
   </p>
 </div>
 
@@ -30,8 +32,8 @@
 ### 磁盘总览 · 系统数据分布一目了然
 ![磁盘总览](docs/screenshots/dashboard.png)
 
-### 应用空间 · 按 App 汇总真实占用与已卸载残留
-![应用空间](docs/screenshots/app-storage.png)
+### 应用空间 · 按 App 汇总真实占用、安全卸载与已卸载残留
+![MacDiskGuard 安全卸载与应用残留检测](docs/screenshots/app-storage.png)
 
 ---
 
@@ -67,12 +69,12 @@
 - 内置 **演练模式（Dry Run）**，先看预计释放体积再决定
 - 自动检测目标 App 是否正在运行，避免写入冲突
 
-### 3. 应用空间
+### 3. 应用空间与安全卸载
 按单个 App 汇总分散在 macOS 7 处目录的真实总占用：
 - App 本体、沙盒容器（自动解析 UUID 容器元数据）、共享容器、Application Support、Caches、Logs、HTTPStorages
 - **一键仅清缓存**：只把该 App 的纯缓存与日志移入废纸篓，不动账号与聊天记录
 - **离线应用简介与风险分级**：自动识别常见软件与共享厂商目录（Google / Microsoft / Adobe / JetBrains 等），展示用途、版本号、上次使用时间与内部子目录，防止误删
-- **勾选式安全卸载**：支持运行态自动温和退出、关联扫描 `Preferences` 与 `LaunchAgents`、逐项勾选（高风险数据默认保留）并统一移入废纸篓可随时还原
+- **勾选式安全卸载**：把 App 拖进废纸篓并不等于卸载干净。MacDiskGuard 会先温和退出正在运行的应用，列出本体、容器、Application Support、`Preferences` 与 `LaunchAgents`，高风险数据默认保留，勾选后统一移入废纸篓，误操作可随时还原
 - **已卸载孤儿残留检测**：自动归并同名孤儿目录，标出本体已删但后台残留数十 MB~数 GB 的目录，一键清理
 - **微信专项拆解**：区分缓存/小程序缓存与聊天视频/文件，支持将历史媒体归档备份至外置硬盘，并提醒避免直接软链沙盒版微信容器
 

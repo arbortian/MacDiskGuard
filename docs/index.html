@@ -3,8 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MacDiskGuard — macOS System Data Inspector, App Storage Governance &amp; External Drive Offload</title>
-  <meta name="description" content="Free, open-source native macOS SwiftUI utility to diagnose System Data bloat, inspect per-app storage & uninstalled leftovers, clean safely, and offload heavy toolchains to external APFS drives. Apple Notarized Universal Binary." />
+  <title>MacDiskGuard — Free macOS Uninstaller, System Data Cleaner &amp; Disk Inspector</title>
+  <meta id="meta-desc" name="description" content="Free, open-source macOS uninstaller and disk cleaner. Safely uninstall Mac apps, remove leftovers, inspect System Data, and clean caches with Trash-first recovery. Apple Notarized Universal Binary for Apple Silicon and Intel." />
+  <link rel="canonical" href="https://arbortian.github.io/MacDiskGuard/" />
+  <link rel="alternate" hreflang="en" href="https://arbortian.github.io/MacDiskGuard/?lang=en" />
+  <link rel="alternate" hreflang="zh-CN" href="https://arbortian.github.io/MacDiskGuard/?lang=zh" />
+  <link rel="alternate" hreflang="x-default" href="https://arbortian.github.io/MacDiskGuard/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://arbortian.github.io/MacDiskGuard/" />
+  <meta id="og-title" property="og:title" content="MacDiskGuard — Free macOS Uninstaller, System Data Cleaner &amp; Disk Inspector" />
+  <meta id="og-desc" property="og:description" content="Safely uninstall Mac apps, remove leftovers, inspect System Data, and clean caches. Free, open-source, Apple Notarized." />
+  <meta property="og:image" content="https://arbortian.github.io/MacDiskGuard/screenshots/dashboard.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta id="twitter-title" name="twitter:title" content="MacDiskGuard — Free macOS Uninstaller, System Data Cleaner &amp; Disk Inspector" />
+  <meta id="twitter-desc" name="twitter:description" content="Safely uninstall Mac apps, remove leftovers, inspect System Data, and clean caches. Free, open-source, Apple Notarized." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "MacDiskGuard",
+    "operatingSystem": "macOS 12.0+",
+    "applicationCategory": "UtilitiesApplication",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "description": "Free macOS uninstaller and disk cleaner that safely uninstalls Mac apps, removes leftovers, inspects System Data, and cleans caches with Trash-first recovery.",
+    "url": "https://arbortian.github.io/MacDiskGuard/",
+    "downloadUrl": "https://github.com/arbortian/MacDiskGuard/releases/latest",
+    "softwareVersion": "1.3.2",
+    "inLanguage": ["en", "zh-CN"],
+    "license": "https://opensource.org/licenses/MIT"
+  }
+  </script>
   <link rel="icon" type="image/png" href="icon.png" />
   <style>
     :root {
@@ -583,7 +611,7 @@
         </h1>
 
         <p class="hero-sub" data-i18n="hero_sub">
-          A free, open-source native SwiftUI storage guardian for macOS. Go beyond basic cache cleaners: inspect true per-app footprints, catch uninstalled leftovers, and offload 10GB+ dev toolchains to external APFS drives losslessly.
+          A free, open-source native SwiftUI uninstaller and storage guardian for macOS. Safely uninstall Mac apps, inspect true per-app footprints, catch leftovers, and offload 10GB+ dev toolchains to external APFS drives losslessly.
         </p>
 
         <div class="hero-cta">
@@ -655,10 +683,10 @@
           <div>
             <div class="section-kicker">App Storage Governance</div>
             <h2 style="font-size: clamp(24px, 3vw, 34px); margin-bottom: 12px; letter-spacing: -0.02em;" data-i18n="apps_title">
-              True per-app footprints across 7 macOS locations
+              True per-app footprints, leftovers, and safe uninstall
             </h2>
             <p style="color: var(--text-muted); font-size: 15px;" data-i18n="apps_sub">
-              Automatically aggregates each app’s bundle, Sandbox Containers, Group Containers, Application Support, Caches, Logs, and HTTPStorages into one clear breakdown.
+              Automatically aggregates each app’s bundle, Sandbox Containers, Group Containers, Application Support, Caches, Logs, and HTTPStorages into one clear breakdown. Then uninstall that app safely, including leftovers.
             </p>
             <ul class="showcase-list">
               <li><span class="check">✓</span><span data-i18n-html="apps_li1"><strong>One-Click Safe Cache Clean:</strong> Sends only caches and logs to Trash — logins, configs, and chat histories stay untouched.</span></li>
@@ -668,7 +696,7 @@
             </ul>
           </div>
           <div>
-            <img src="screenshots/app-storage.png" alt="MacDiskGuard App Storage View" />
+            <img src="screenshots/app-storage.png" alt="MacDiskGuard safe Mac app uninstaller and leftover detection" />
           </div>
         </div>
       </div>
@@ -788,6 +816,10 @@
             <summary data-i18n="q4">What happens if I unplug my external drive after offloading a toolchain?</summary>
             <p data-i18n="a4">Your Mac continues running completely normally. You only need to plug in the external drive when compiling projects that use that specific toolchain, and you can click "Restore to Internal" anytime to move it back.</p>
           </details>
+          <details>
+            <summary data-i18n="q5">Can MacDiskGuard safely uninstall Mac apps and remove leftovers?</summary>
+            <p data-i18n="a5">Yes. Dragging an app to Trash usually leaves Containers, Application Support, Preferences, and LaunchAgents behind. MacDiskGuard quits the app, shows every related item, lets you keep high-risk data, and moves the checked files to Trash so a mistaken uninstall can be restored.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -807,7 +839,9 @@
   <script>
     const i18n = {
       en: {
-        _title: 'MacDiskGuard — macOS System Data Inspector, App Storage Governance & External Drive Offload',
+        _title: 'MacDiskGuard — Free macOS Uninstaller, System Data Cleaner & Disk Inspector',
+        _desc: 'Free, open-source macOS uninstaller and disk cleaner. Safely uninstall Mac apps, remove leftovers, inspect System Data, and clean caches with Trash-first recovery. Apple Notarized Universal Binary for Apple Silicon and Intel.',
+        _og_desc: 'Safely uninstall Mac apps, remove leftovers, inspect System Data, and clean caches. Free, open-source, Apple Notarized.',
         nav_why: 'Why It Matters',
         nav_features: 'Features',
         nav_apps: 'App Storage',
@@ -817,7 +851,7 @@
         nav_download_cn: 'China Mirror',
         hero_pill: 'v1.3.2 Out Now · Universal (Apple Silicon & Intel) · Apple Notarized · EN / 中文',
         hero_title: 'Unmask What’s Eating Your Mac’s<br /><span class="text-gold-gradient">Mysterious “System Data”</span>',
-        hero_sub: 'A free, open-source native SwiftUI storage guardian for macOS. Go beyond basic cache cleaners: inspect true per-app footprints, catch uninstalled leftovers, and offload 10GB+ dev toolchains to external APFS drives losslessly.',
+        hero_sub: 'A free, open-source native SwiftUI uninstaller and storage guardian for macOS. Safely uninstall Mac apps, inspect true per-app footprints, catch leftovers, and offload 10GB+ dev toolchains to external APFS drives losslessly.',
         hero_cta_dl: '⬇️ Download Universal DMG',
         hero_cta_cn: '⬇️ China Server Download',
         hero_cta_notes: 'Release Notes',
@@ -837,8 +871,8 @@
         why2_p: 'Dragging an app to Trash rarely removes its sandbox Containers or Application Support folders. MacDiskGuard resolves UUID container metadata to catch every orphan leftover.',
         why3_t: 'Don’t delete heavy toolchains — offload them',
         why3_p: 'Folders like <code>~/.espressif</code>, <code>~/.platformio</code>, <code>Xcode Archives</code>, and <code>~/.cargo</code> easily eat 10–20 GB. Move them via verified <code>ditto</code> copy + POSIX symlink onto an external APFS drive.',
-        apps_title: 'True per-app footprints across 7 macOS locations',
-        apps_sub: 'Automatically aggregates each app’s bundle, Sandbox Containers, Group Containers, Application Support, Caches, Logs, and HTTPStorages into one clear breakdown.',
+        apps_title: 'True per-app footprints, leftovers, and safe uninstall',
+        apps_sub: 'Automatically aggregates each app’s bundle, Sandbox Containers, Group Containers, Application Support, Caches, Logs, and HTTPStorages into one clear breakdown. Then uninstall that app safely, including leftovers.',
         apps_li1: '<strong>One-Click Safe Cache Clean:</strong> Sends only caches and logs to Trash — logins, configs, and chat histories stay untouched.',
         apps_li2: '<strong>Orphan Residue Detection:</strong> Flags leftover containers from already-uninstalled apps for instant cleanup.',
         apps_li3: '<strong>Messaging &amp; WeChat Safety:</strong> Separates caches from large media/files, supports external drive archiving, and guards against sandbox symlink breakage.',
@@ -878,10 +912,14 @@
         a3: 'Yes! Starting with v1.3.0, MacDiskGuard automatically matches your macOS system language and includes a live globe switcher in the top toolbar to toggle between English and 简体中文 instantly without restarting.',
         q4: 'What happens if I unplug my external drive after offloading a toolchain?',
         a4: 'Your Mac continues running completely normally. You only need to plug in the external drive when compiling projects that use that specific toolchain, and you can click "Restore to Internal" anytime to move it back.',
+        q5: 'Can MacDiskGuard safely uninstall Mac apps and remove leftovers?',
+        a5: 'Yes. Dragging an app to Trash usually leaves Containers, Application Support, Preferences, and LaunchAgents behind. MacDiskGuard quits the app, shows every related item, lets you keep high-risk data, and moves the checked files to Trash so a mistaken uninstall can be restored.',
         footer_issues: 'Issues & Feedback'
       },
       zh: {
-        _title: 'MacDiskGuard — macOS 系统数据透视、应用空间治理与外置盘迁移工具',
+        _title: 'MacDiskGuard — 免费 macOS 安全卸载、系统数据清理与磁盘透视工具',
+        _desc: '免费开源的 macOS 安全卸载与磁盘清理工具。可把应用连同残留、沙盒容器、Preferences 和启动项移入废纸篓，并透视系统数据、分级清理缓存。支持 Apple Silicon 与 Intel，Apple 公证。',
+        _og_desc: '安全卸载 Mac 应用、清理残留、透视系统数据。免费开源，Apple 公证。',
         nav_why: '痛点对比',
         nav_features: '核心功能',
         nav_apps: '应用空间',
@@ -891,7 +929,7 @@
         nav_download_cn: '国内下载',
         hero_pill: 'v1.3.2 已发布 · Apple Silicon & Intel 通用 · Apple 官方公证 · 原生中英双语',
         hero_title: '揪出吞噬 Mac 硬盘的<br /><span class="text-gold-gradient">「系统数据」真正元凶</span>',
-        hero_sub: '专为 macOS 打造的原生 SwiftUI 免费开源磁盘治理工具。不止于清缓存：透视每个 App 的隐藏占用、揪出已卸载残留、将 10GB+ 开发工具链无损迁移到外置硬盘。',
+        hero_sub: '专为 macOS 打造的原生 SwiftUI 免费开源安全卸载与磁盘治理工具。可安全卸载应用、透视每个 App 的隐藏占用、揪出已卸载残留，并将 10GB+ 开发工具链无损迁移到外置硬盘。',
         hero_cta_dl: '⬇️ 下载通用安装包',
         hero_cta_cn: '⬇️ 国内服务器下载',
         hero_cta_notes: '查看更新日志',
@@ -911,8 +949,8 @@
         why2_p: '把应用拖进废纸篓后，沙盒容器（Containers）与应用支持数据往往纹丝不动。MacDiskGuard 自动解析 UUID 容器归属，一键揪出已卸载孤儿残留。',
         why3_t: '开发工具链不能删，但可以无损搬家',
         why3_p: '像 <code>~/.espressif</code>、<code>~/.platformio</code>、<code>Xcode Archives</code> 动辄占 10~20 GB。内置 <code>ditto</code> 校验迁移 + 符号链接挂回，外置 APFS 盘秒变扩展空间。',
-        apps_title: '按单个 App 拆解真实占用，连「微信」也能安全瘦身',
-        apps_sub: '将分散在 macOS 7 处目录的本体、沙盒容器、共享容器、Application Support、Caches 与日志自动归并到对应 App 头上。',
+        apps_title: '按单个 App 拆解真实占用，并支持安全卸载',
+        apps_sub: '将分散在 macOS 7 处目录的本体、沙盒容器、共享容器、Application Support、Caches 与日志自动归并到对应 App 头上，再按勾选安全卸载并清理残留。',
         apps_li1: '<strong>一键仅清缓存：</strong>只把纯缓存与日志移入废纸篓，不碰账号登录态与聊天记录。',
         apps_li2: '<strong>已卸载残留检测：</strong>自动识别本体已删的孤儿目录，标橙提醒一键回收。',
         apps_li3: '<strong>微信专项治理：</strong>区分缓存/小程序与大视频文件，支持历史媒体归档到外置盘，并规避沙盒软链风险。',
@@ -952,6 +990,8 @@
         a3: '可以！从 v1.3.0 开始，MacDiskGuard 默认自动跟随 macOS 系统语言，同时在顶部工具栏提供地球仪切换按钮，无需重启即可在简体中文与 English 之间一键切换。',
         q4: '把开发工具链迁移到外置盘后，平时拔掉外置盘会影响 Mac 正常使用吗？',
         a4: '完全不影响日常使用！只有在需要编译 ESP-IDF / PlatformIO 等对应工具链项目时插上外置盘即可。将来随时也可以在 App 内一键「迁回内置盘」。',
+        q5: '可以把 Mac 应用安全卸载并清掉残留吗？',
+        a5: '可以。把应用拖进废纸篓通常还会留下 Containers、Application Support、Preferences 和 LaunchAgents。MacDiskGuard 会先退出应用，列出全部关联项，高风险数据默认保留，勾选后统一移入废纸篓，误操作可还原。',
         footer_issues: '反馈建议'
       }
     };
@@ -994,6 +1034,16 @@
       document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
       const dict = i18n[lang];
       document.title = dict._title;
+      const desc = document.getElementById('meta-desc');
+      const ogTitle = document.getElementById('og-title');
+      const ogDesc = document.getElementById('og-desc');
+      const twitterTitle = document.getElementById('twitter-title');
+      const twitterDesc = document.getElementById('twitter-desc');
+      if (desc && dict._desc) desc.setAttribute('content', dict._desc);
+      if (ogTitle) ogTitle.setAttribute('content', dict._title);
+      if (ogDesc && dict._og_desc) ogDesc.setAttribute('content', dict._og_desc);
+      if (twitterTitle) twitterTitle.setAttribute('content', dict._title);
+      if (twitterDesc && dict._og_desc) twitterDesc.setAttribute('content', dict._og_desc);
 
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');

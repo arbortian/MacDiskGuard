@@ -1,8 +1,8 @@
 <div align="center">
   <img src="Resources/Assets.xcassets/AppIcon.appiconset/icon_128x128_2x.png" width="112" height="112" alt="MacDiskGuard Icon" />
   <h1>MacDiskGuard</h1>
-  <p><strong>Native macOS "System Data" Inspector, Per-App Storage Governance &amp; Lossless External Drive Offload</strong></p>
-  <p>Go beyond basic cache cleaners: pinpoint what's bloating System Data → break down every app's true footprint → clean safely with Trash-first guardrails → offload heavy toolchains to external APFS drives via symlinks.</p>
+  <p><strong>Free macOS Uninstaller, System Data Inspector &amp; Disk Cleaner</strong></p>
+  <p>Safely uninstall Mac apps with leftovers, Containers, Preferences, and LaunchAgents moved to Trash. Also pinpoint System Data bloat, clean caches with Trash-first guardrails, and offload heavy toolchains to external APFS drives via symlinks.</p>
 
   <p>
     <strong>English</strong> &nbsp;|&nbsp; <a href="README_CN.md">简体中文</a>
@@ -20,6 +20,8 @@
     <a href="https://github.com/arbortian/MacDiskGuard/releases/latest">
       <strong>⬇️ Download Latest Universal Installer (v1.3.2 DMG · Apple Notarized)</strong>
     </a>
+    &nbsp;·&nbsp;
+    <a href="https://arbortian.github.io/MacDiskGuard/">Website</a>
   </p>
 </div>
 
@@ -30,8 +32,8 @@
 ### Overview · Instant Breakdown of System Data & Top Storage Hogs
 ![Overview](docs/screenshots/dashboard.png)
 
-### App Storage · True Per-App Footprint & Uninstalled Orphan Detection
-![App Storage](docs/screenshots/app-storage.png)
+### App Storage · True Per-App Footprint, Safe Uninstall & Leftover Detection
+![MacDiskGuard safe Mac app uninstaller and leftover detection](docs/screenshots/app-storage.png)
 
 ---
 
@@ -68,12 +70,12 @@ Built-in Safety Guardrails:
 - **Dry Run Mode** to preview estimated recovery without touching a single file
 - **Running App Detection** to prevent cleaning caches while an app has open SQLite/Lock files
 
-### 3. App Storage Governance
+### 3. App Storage Governance & Safe Mac Uninstaller
 Aggregates every app's **true total footprint** across 7 macOS locations:
 - `.app` bundle, Sandbox `Containers` (with UUID `.com.apple.containermanagerd.metadata.plist` resolution), `Group Containers`, `Application Support`, `Caches`, `Logs`, and `HTTPStorages`
 - **One-Click Safe Cache Clean**: Moves only safe caches & logs to Trash — never touches accounts, settings, or user databases
 - **Offline App Profiles & Risk Warnings**: Identifies common apps, shared vendor folders (Google/Microsoft/Adobe/JetBrains), version, source, and last-used time to prevent accidental deletion
-- **Checklist-Based Safe Uninstaller**: Gracefully quits running apps, discovers `Preferences` and `LaunchAgents`, lets you choose what to keep, and moves everything safely to macOS Trash
+- **Checklist-Based Safe Uninstaller**: Dragging an `.app` to Trash is not a complete uninstall. MacDiskGuard quits the running app, lists the bundle plus Containers, Application Support, Preferences, and LaunchAgents, lets you keep high-risk data, and moves the checked items to macOS Trash so a mistaken uninstall can be restored
 - **Uninstalled Orphan Detection**: Merges and highlights leftover data belonging to apps you already deleted
 - **WeChat Storage Specialist**: Safely separates cache/Mini Program files from received videos & documents, supports archiving media to an external drive, and warns against symlinking sandboxed Mac App Store containers
 
