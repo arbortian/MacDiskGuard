@@ -562,6 +562,220 @@ final class AppViewModel: ObservableObject {
         )
     }
 
+    /// 准备卸载目标列表：去重顶层组件 + 额外扫描 Preferences 与 LaunchAgents
+    func prepareUninstallTargets(for app: AppStorageRecord) async -> [AppDataComponent] {
+        let base = app.deduplicatedTopLevelComponents
+        let extras = await Task.detached { [appStorageScanner] in
+            appStorageScanner.discoverExtraUninstallComponents(for: app)
+        }.value
+
+        var seenPaths = Set(base.map(\.path))
+        var merged = base
+        for extra in extras where seenPaths.insert(extra.path).inserted {
+            merged.append(extra)
+        }
+        return merged.sorted { a, b in
+            if a.kind == .appBundle && b.kind != .appBundle { return true }
+            if a.kind != .appBundle && b.kind == .appBundle { return false }
+            return a.sizeBytes > b.sizeBytes
+        }
+    }
+
+    /// 卸载已安装应用：支持自动退出运行中进程、按用户勾选将 App 本体与关联数据移入废纸篓、root 权限 .app 提权兜底
+    func uninstallApp(
+        _ app: AppStorageRecord,
+        selectedComponents: [AppDataComponent],
+        quitIfRunning: Bool
+    ) async {
+        guard app.canUninstall, !isAppStorageWorking, !selectedComponents.isEmpty else { return }
+
+        isAppStorageWorking = true
+        appStorageBanner = nil
+
+        // 1. 如应用正在运行，先尝试温和退出（不强制 kill 以防丢数据）
+        if quitIfRunning {
+            let terminated = await terminateRunningAppIfNeeded(bundleIdentifier: app.bundleIdentifier)
+            if !terminated {
+                let msg = L(
+                    "「\(app.displayName)」仍在运行中且未能自动退出，请先手动退出应用（⌘Q）后再执行卸载。",
+                    "\"\(app.displayName)\" is still running and did not quit automatically. Please quit it (⌘Q) before uninstalling."
+                )
+                appStorageBanner = (false, msg)
+                isAppStorageWorking = false
+                return
+            }
+        }
+
+        let fm = FileManager.default
+        var freedTotal: Int64 = 0
+        var trashedCount = 0
+        var errors: [String] = []
+        var paths: [String] = []
+
+        for comp in selectedComponents {
+            guard fm.fileExists(atPath: comp.path) else { continue }
+            paths.append(comp.path)
+            let before = comp.sizeBytes
+            let url = URL(fileURLWithPath: comp.path)
+
+            // 卸载 LaunchAgent 前先尽力从 launchd 卸载
+            if comp.kind == .launchAgent {
+                await bootoutLaunchAgent(plistPath: comp.path)
+            }
+
+            do {
+                var out: NSURL?
+                try fm.trashItem(at: url, resultingItemURL: &out)
+                trashedCount += 1
+            } catch {
+                // 对 root 所有的 /Applications/*.app 提供原生管理员授权移入废纸篓兜底
+                if comp.kind == .appBundle && isPermissionError(error) {
+                    let adminResult = await moveAppBundleToTrashWithAdmin(path: comp.path)
+                    if adminResult.succeeded {
+                        trashedCount += 1
+                    } else {
+                        errors.append("\(url.lastPathComponent): \(adminResult.errorMessage ?? error.localizedDescription)")
+                    }
+                } else {
+                    errors.append("\(url.lastPathComponent): \(error.localizedDescription)")
+                }
+            }
+
+            let after = fm.fileExists(atPath: comp.path) ? ScannerEngine.measurePath(comp.path).sizeBytes : 0
+            freedTotal += max(before - after, 0)
+        }
+
+        let appBundleRemoved = app.appBundlePath.map { !fm.fileExists(atPath: $0) } ?? true
+        let succeeded = appBundleRemoved && trashedCount > 0 && errors.isEmpty
+        let message: String
+        if errors.isEmpty {
+            message = L(
+                "已卸载「\(app.displayName)」并将 \(trashedCount) 项移入废纸篓，释放 \(ByteFormatter.string(freedTotal))（如需后悔可随时从废纸篓还原）。",
+                "Uninstalled \"\(app.displayName)\": moved \(trashedCount) item(s) to Trash, freed \(ByteFormatter.string(freedTotal)) (restorable from Trash)."
+            )
+        } else if trashedCount > 0 {
+            message = L(
+                "已完成部分卸载（已移入废纸篓 \(trashedCount) 项，释放 \(ByteFormatter.string(freedTotal))），部分受保护项已跳过：\(errors.prefix(2).joined(separator: "; "))",
+                "Partially uninstalled (\(trashedCount) item(s) moved to Trash, freed \(ByteFormatter.string(freedTotal))); skipped: \(errors.prefix(2).joined(separator: "; "))"
+            )
+        } else {
+            message = L(
+                "卸载失败：\(errors.prefix(2).joined(separator: "; "))",
+                "Uninstall failed: \(errors.prefix(2).joined(separator: "; "))"
+            )
+        }
+
+        await executor.recordCustomLog(
+            title: L("卸载应用：\(app.displayName)", "Uninstall App: \(app.displayName)"),
+            paths: paths,
+            freedBytes: freedTotal,
+            succeeded: succeeded || (appBundleRemoved && trashedCount > 0),
+            message: message
+        )
+        auditLogs = await executor.loadAuditLogs()
+        appStorageBanner = (succeeded || (appBundleRemoved && trashedCount > 0), message)
+        isAppStorageWorking = false
+        await scanAppStorage()
+    }
+
+    /// 温和退出运行中的应用（最多等待 2.5 秒）
+    private func terminateRunningAppIfNeeded(bundleIdentifier: String) async -> Bool {
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier)
+        if running.isEmpty { return true }
+        for proc in running {
+            _ = proc.terminate()
+        }
+        for _ in 0..<10 {
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            let stillAlive = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier)
+                .contains { !$0.isTerminated }
+            if !stillAlive { return true }
+        }
+        return false
+    }
+
+    private func isPermissionError(_ error: Error) -> Bool {
+        let ns = error as NSError
+        if ns.domain == NSCocoaErrorDomain && (ns.code == NSFileWriteNoPermissionError || ns.code == NSFileReadNoPermissionError) {
+            return true
+        }
+        if ns.domain == NSPOSIXErrorDomain && (ns.code == Int(EACCES) || ns.code == Int(EPERM)) {
+            return true
+        }
+        let msg = error.localizedDescription.lowercased()
+        return msg.contains("permission") || msg.contains("权限") || msg.contains("privilege")
+    }
+
+    private func bootoutLaunchAgent(plistPath: String) async {
+        await Task.detached {
+            let uid = getuid()
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+            p.arguments = ["bootout", "gui/\(uid)", plistPath]
+            p.standardOutput = Pipe()
+            p.standardError = Pipe()
+            try? p.run()
+            p.waitUntilExit()
+        }.value
+    }
+
+    /// 安全白名单提权移入废纸篓：仅允许 /Applications/*.app 或 ~/Applications/*.app，绝不执行 rm -rf
+    private func moveAppBundleToTrashWithAdmin(path: String) async -> (succeeded: Bool, errorMessage: String?) {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let allowedPrefix = path.hasPrefix("/Applications/") || path.hasPrefix("\(home)/Applications/")
+        guard allowedPrefix, path.hasSuffix(".app"), !path.contains("..") else {
+            return (false, L("路径不在允许的应用目录白名单内。", "Path is outside allowed Applications directories."))
+        }
+
+        let baseName = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
+        let stamp = Int(Date().timeIntervalSince1970)
+        let trashDir = "\(home)/.Trash"
+        let dest = "\(trashDir)/\(baseName)-\(stamp).app"
+
+        return await Task.detached {
+            func shellQuote(_ s: String) -> String {
+                "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
+            }
+            func appleScriptQuote(_ s: String) -> String {
+                s.replacingOccurrences(of: "\\", with: "\\\\")
+                    .replacingOccurrences(of: "\"", with: "\\\"")
+            }
+
+            let cmd = "/bin/mv \(shellQuote(path)) \(shellQuote(dest))"
+            let script = "do shell script \"\(appleScriptQuote(cmd))\" with administrator privileges"
+
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+            p.arguments = ["-e", script]
+            let errPipe = Pipe()
+            p.standardError = errPipe
+            do {
+                try p.run()
+                p.waitUntilExit()
+                if p.terminationStatus == 0 {
+                    return (true, nil)
+                }
+                let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                return (false, err?.isEmpty == false ? err : "Exit code \(p.terminationStatus)")
+            } catch {
+                return (false, error.localizedDescription)
+            }
+        }.value
+    }
+
+    /// 仅在用户主动点击时打开系统默认浏览器搜索 Bundle ID / 应用名（保持 App 自身 100% 离线）
+    func openWebSearch(for app: AppStorageRecord) {
+        let queryRaw = app.isInstalled
+            ? "\(app.displayName) \(app.bundleIdentifier) macOS app"
+            : "\(app.bundleIdentifier) macOS app"
+        guard let encoded = queryRaw.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+              let url = URL(string: "https://www.google.com/search?q=\(encoded)") else {
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+
     private func trashAppComponents(title: String, components: [AppDataComponent]) async {
         isAppStorageWorking = true
         appStorageBanner = nil

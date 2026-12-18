@@ -18,7 +18,7 @@
 
   <p>
     <a href="https://github.com/arbortian/MacDiskGuard/releases/latest">
-      <strong>⬇️ Download Latest Universal Installer (v1.3.1 DMG · Apple Notarized)</strong>
+      <strong>⬇️ Download Latest Universal Installer (v1.3.2 DMG · Apple Notarized)</strong>
     </a>
   </p>
 </div>
@@ -72,7 +72,9 @@ Built-in Safety Guardrails:
 Aggregates every app's **true total footprint** across 7 macOS locations:
 - `.app` bundle, Sandbox `Containers` (with UUID `.com.apple.containermanagerd.metadata.plist` resolution), `Group Containers`, `Application Support`, `Caches`, `Logs`, and `HTTPStorages`
 - **One-Click Safe Cache Clean**: Moves only safe caches & logs to Trash — never touches accounts, settings, or user databases
-- **Uninstalled Orphan Detection**: Highlights leftover data belonging to apps you already deleted
+- **Offline App Profiles & Risk Warnings**: Identifies common apps, shared vendor folders (Google/Microsoft/Adobe/JetBrains), version, source, and last-used time to prevent accidental deletion
+- **Checklist-Based Safe Uninstaller**: Gracefully quits running apps, discovers `Preferences` and `LaunchAgents`, lets you choose what to keep, and moves everything safely to macOS Trash
+- **Uninstalled Orphan Detection**: Merges and highlights leftover data belonging to apps you already deleted
 - **WeChat Storage Specialist**: Safely separates cache/Mini Program files from received videos & documents, supports archiving media to an external drive, and warns against symlinking sandboxed Mac App Store containers
 
 ### 4. Lossless External Drive Offload (Symlink)
@@ -95,7 +97,7 @@ Take lightweight directory snapshots over time and compare net deltas (1 day / 3
 ## Installation
 
 ### Option A: Download Universal `.dmg` (Recommended)
-1. Download `MacDiskGuard-1.3.1-Universal.dmg` from [GitHub Releases](https://github.com/arbortian/MacDiskGuard/releases/latest) (Apple Silicon & Intel, Developer ID signed & Apple Notarized).
+1. Download `MacDiskGuard-1.3.2-Universal.dmg` from [GitHub Releases](https://github.com/arbortian/MacDiskGuard/releases/latest) (Apple Silicon & Intel, Developer ID signed & Apple Notarized).
 2. Double-click the DMG and drag `MacDiskGuard.app` into **Applications**.
 3. On first launch, grant **Full Disk Access** via the top banner so MacDiskGuard can inspect sandboxed Containers and System Data.
 

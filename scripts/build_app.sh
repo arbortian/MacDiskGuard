@@ -2,8 +2,8 @@
 set -euo pipefail
 
 APP_NAME="MacDiskGuard"
-APP_VERSION="${APP_VERSION:-1.3.1}"
-BUILD_NUMBER="${BUILD_NUMBER:-4}"
+APP_VERSION="${APP_VERSION:-1.3.2}"
+BUILD_NUMBER="${BUILD_NUMBER:-5}"
 BUNDLE_ID="${BUNDLE_ID:-com.tianguo.MacDiskGuard}"
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_BUNDLE="$ROOT_DIR/dist/${APP_NAME}.app"

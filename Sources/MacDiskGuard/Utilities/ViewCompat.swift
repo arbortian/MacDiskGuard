@@ -23,7 +23,7 @@ extension View {
         self.buttonStyle(.borderedProminent)
     }
 
-    func mdTask(_ action: @escaping @Sendable () async -> Void) -> some View {
+    func mdTask(_ action: @escaping @MainActor @Sendable () async -> Void) -> some View {
         self.task { await action() }
     }
 }

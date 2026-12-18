@@ -18,7 +18,7 @@
 
   <p>
     <a href="https://github.com/arbortian/MacDiskGuard/releases/latest">
-      <strong>⬇️ 下载最新通用安装包（v1.3.1 Universal DMG · 中英双语 · Apple 公证免弹窗）</strong>
+      <strong>⬇️ 下载最新通用安装包（v1.3.2 Universal DMG · 中英双语 · Apple 公证免弹窗）</strong>
     </a>
   </p>
 </div>
@@ -71,7 +71,9 @@
 按单个 App 汇总分散在 macOS 7 处目录的真实总占用：
 - App 本体、沙盒容器（自动解析 UUID 容器元数据）、共享容器、Application Support、Caches、Logs、HTTPStorages
 - **一键仅清缓存**：只把该 App 的纯缓存与日志移入废纸篓，不动账号与聊天记录
-- **已卸载孤儿残留检测**：标出 App 本体已删但后台残留数十 MB~数 GB 的目录，一键清理
+- **离线应用简介与风险分级**：自动识别常见软件与共享厂商目录（Google / Microsoft / Adobe / JetBrains 等），展示用途、版本号、上次使用时间与内部子目录，防止误删
+- **勾选式安全卸载**：支持运行态自动温和退出、关联扫描 `Preferences` 与 `LaunchAgents`、逐项勾选（高风险数据默认保留）并统一移入废纸篓可随时还原
+- **已卸载孤儿残留检测**：自动归并同名孤儿目录，标出本体已删但后台残留数十 MB~数 GB 的目录，一键清理
 - **微信专项拆解**：区分缓存/小程序缓存与聊天视频/文件，支持将历史媒体归档备份至外置硬盘，并提醒避免直接软链沙盒版微信容器
 
 ### 4. 外置盘无损迁移（Symlink）
@@ -94,7 +96,7 @@
 ## 安装与使用
 
 ### 方式 A：下载 `.dmg` 安装（推荐）
-1. 下载最新通用版 `MacDiskGuard-1.3.1-Universal.dmg`（同时支持 Apple Silicon 与 Intel Mac）
+1. 下载最新通用版 `MacDiskGuard-1.3.2-Universal.dmg`（同时支持 Apple Silicon 与 Intel Mac）
 2. 双击打开 DMG，将 `MacDiskGuard.app` 拖入右侧「应用程序」文件夹
 3. 首次打开后，点击顶部橙色提示条授予 **「完全磁盘访问权限」**，即可完整扫描沙盒容器与系统数据
 
@@ -131,7 +133,7 @@ xcrun notarytool store-credentials "MacDiskGuard-Notary" \
 
 # 一键打包 Universal App + 制作 DMG + 提交苹果公证与装订
 REBUILD_APP=1 ./scripts/build_dmg.sh
-./scripts/notarize.sh dist/MacDiskGuard-1.3.1-Universal.dmg
+./scripts/notarize.sh dist/MacDiskGuard-1.3.2-Universal.dmg
 ```
 
 ---

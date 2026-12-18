@@ -7,6 +7,7 @@ actor AppStorageScanner {
         let executableName: String
         let appPath: String
         let matchTokens: Set<String>
+        let profile: AppProfileInfo
     }
 
     /// 常见应用文件夹别名映射（用于关联不同命名的 Application Support / Caches 目录）
@@ -20,10 +21,13 @@ actor AppStorageScanner {
         "com.postmanlabs.mac": ["postman"],
         "com.google.chrome": ["google", "chrome", "com.google.chrome"],
         "com.tencent.qq": ["qq", "com.tencent.qq"],
+        "com.tencent.meeting": ["wemeet", "tencentmeeting", "com.tencent.meeting"],
         "com.tencent.imamac": ["imamac", "com.tencent.imamac"],
-        "tv.danmaku.bili": ["bilibili", "tv.danmaku.bili"],
+        "tv.danmaku.bili": ["bilibili", "tv.danmaku.bili", "tv.danmaku.bilibilihd"],
+        "tv.danmaku.bilibilihd": ["bilibili", "tv.danmaku.bilibilihd"],
         "com.raycast.macos": ["raycast", "com.raycast.macos"],
         "com.parallels.desktop.console": ["parallels", "com.parallels"],
+        "com.logi.ghub": ["lghub", "logitech g hub", "com.logi.ghub"],
         "com.bohemiancoding.sketch3": ["sketch", "com.bohemiancoding.sketch3"]
     ]
 
@@ -141,7 +145,7 @@ actor AppStorageScanner {
             return list
         }
 
-        // 扫描未认领的大体积残留目录（已卸载应用的孤儿数据，包含微信即使本体已删但容器仍在的情况！）
+        // 扫描未认领的大体积残留目录（已卸载应用的孤儿数据，按同 key 自动合并！）
         progress(LSync("正在排查已卸载应用的孤儿残留数据...", "Detecting orphan leftovers from uninstalled apps..."))
         let orphanRecords = await scanOrphanResidue(
             containerEntries: containerEntries,
@@ -152,6 +156,72 @@ actor AppStorageScanner {
         records.append(contentsOf: orphanRecords)
 
         return records.sorted { $0.totalBytes > $1.totalBytes }
+    }
+
+    // MARK: - 卸载前额外扫描 Preferences 与 LaunchAgents
+    nonisolated func discoverExtraUninstallComponents(for app: AppStorageRecord) -> [AppDataComponent] {
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser.path
+        let lowerBundle = app.bundleIdentifier.lowercased()
+        guard lowerBundle.count >= 5, !lowerBundle.hasPrefix("com.apple.") else { return [] }
+
+        var extras: [AppDataComponent] = []
+        var seen = Set<String>()
+
+        // 1. ~/Library/Preferences/<bundleID>*.plist
+        let prefsDir = "\(home)/Library/Preferences"
+        if let files = try? fm.contentsOfDirectory(atPath: prefsDir) {
+            for file in files where file.hasSuffix(".plist") {
+                let lower = file.lowercased()
+                let base = lower.replacingOccurrences(of: ".plist", with: "")
+                if base == lowerBundle || base.hasPrefix(lowerBundle + ".") {
+                    let full = (prefsDir as NSString).appendingPathComponent(file)
+                    if seen.insert(full).inserted {
+                        let size = ScannerEngine.measurePath(full).sizeBytes
+                        extras.append(
+                            AppDataComponent(
+                                kind: .preferences,
+                                label: LSync("偏好设置 (\(file))", "Preferences (\(file))"),
+                                path: full,
+                                sizeBytes: size,
+                                isSafeCache: false,
+                                trashContentsOnly: false,
+                                isArchivableMedia: false,
+                                isRiskyOrShared: false
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. ~/Library/LaunchAgents/*<bundleID>*
+        let agentsDir = "\(home)/Library/LaunchAgents"
+        if let files = try? fm.contentsOfDirectory(atPath: agentsDir) {
+            for file in files where file.hasSuffix(".plist") {
+                let lower = file.lowercased()
+                if lower.contains(lowerBundle) {
+                    let full = (agentsDir as NSString).appendingPathComponent(file)
+                    if seen.insert(full).inserted {
+                        let size = ScannerEngine.measurePath(full).sizeBytes
+                        extras.append(
+                            AppDataComponent(
+                                kind: .launchAgent,
+                                label: LSync("开机自启项 (\(file))", "Launch Agent (\(file))"),
+                                path: full,
+                                sizeBytes: size,
+                                isSafeCache: false,
+                                trashContentsOnly: false,
+                                isArchivableMedia: false,
+                                isRiskyOrShared: false
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        return extras
     }
 
     // MARK: - 发现已安装 App
@@ -194,13 +264,21 @@ actor AppStorageScanner {
                     }
                 }
 
+                let profile = AppProfileResolver.resolveInstalled(
+                    name: displayName,
+                    bundleID: bundleID,
+                    appPath: fullPath,
+                    infoDict: dict
+                )
+
                 metas.append(
                     InstalledAppMeta(
                         name: displayName,
                         bundleID: bundleID,
                         executableName: execName,
                         appPath: fullPath,
-                        matchTokens: tokens
+                        matchTokens: tokens,
+                        profile: profile
                     )
                 )
             }
@@ -303,11 +381,17 @@ actor AppStorageScanner {
             || meta.name.lowercased().contains("wechat")
             || meta.name.contains("微信")
 
+        let sharedVendorFolderNames: Set<String> = ["google", "microsoft", "adobe", "jetbrains"]
+
         for (kind, label, path, isSafeCache) in candidates {
             let m = ScannerEngine.measurePath(path)
             if m.sizeBytes < 200_000 && kind != .appBundle {
                 continue
             }
+            let folderLast = (path as NSString).lastPathComponent.lowercased()
+            let isShared = sharedVendorFolderNames.contains(folderLast) && (kind == .applicationSupport || kind == .cache)
+            let isRisky = isShared || (isWeChat && kind == .sandboxContainer) || (meta.profile.riskTier == .high && (kind == .sandboxContainer || kind == .applicationSupport))
+
             components.append(
                 AppDataComponent(
                     kind: kind,
@@ -316,7 +400,8 @@ actor AppStorageScanner {
                     sizeBytes: m.sizeBytes,
                     isSafeCache: isSafeCache,
                     trashContentsOnly: kind == .cache || kind == .logs,
-                    isArchivableMedia: false
+                    isArchivableMedia: false,
+                    isRiskyOrShared: isRisky
                 )
             )
 
@@ -347,7 +432,8 @@ actor AppStorageScanner {
             appBundlePath: meta.appPath,
             isRunning: isRunning,
             isWeChat: isWeChat,
-            components: components
+            components: components,
+            profile: meta.profile
         )
 
         // 过滤极小工具（总占不到 1 MB）
@@ -396,7 +482,8 @@ actor AppStorageScanner {
                         sizeBytes: size,
                         isSafeCache: false,
                         trashContentsOnly: false,
-                        isArchivableMedia: true
+                        isArchivableMedia: true,
+                        isRiskyOrShared: true
                     )
                 )
             }
@@ -453,7 +540,8 @@ actor AppStorageScanner {
                                         sizeBytes: s,
                                         isSafeCache: false,
                                         trashContentsOnly: false,
-                                        isArchivableMedia: true
+                                        isArchivableMedia: true,
+                                        isRiskyOrShared: true
                                     )
                                 )
                             }
@@ -465,7 +553,7 @@ actor AppStorageScanner {
         return result
     }
 
-    // MARK: - 发现已卸载应用的孤儿残留（大于 20 MB 的非 Apple 残留）
+    // MARK: - 发现已卸载应用的孤儿残留（同名自动归并，>= 20 MB 展示）
     nonisolated private func scanOrphanResidue(
         containerEntries: [ContainerEntry],
         appSupportEntries: [DirEntry],
@@ -483,61 +571,113 @@ actor AppStorageScanner {
             return ignoredPrefixes.contains { l.hasPrefix($0) || l == $0 }
         }
 
-        // 候选未认领目录
-        var orphanCandidates: [(key: String, displayName: String, kind: AppDataComponentKind, path: String, isSafeCache: Bool)] = []
+        struct OrphanItem: Sendable {
+            let kind: AppDataComponentKind
+            let path: String
+            let isSafeCache: Bool
+        }
+
+        struct OrphanGroup: Sendable {
+            let key: String
+            let displayName: String
+            let items: [OrphanItem]
+        }
+
+        // 按规范化 key 归并同名目录（例如 Application Support/Google 与 Caches/Google 合并为同一条记录）
+        var grouped: [String: (displayName: String, items: [OrphanItem])] = [:]
+
+        func addCandidate(key: String, displayName: String, item: OrphanItem) {
+            if var existing = grouped[key] {
+                existing.items.append(item)
+                grouped[key] = existing
+            } else {
+                grouped[key] = (displayName, [item])
+            }
+        }
 
         for c in containerEntries where !claimedPaths.contains(c.path) {
             if isSystemOrIgnored(c.identifier) || isSystemOrIgnored(c.folderName) { continue }
             let isWeChat = c.identifier.lowercased().contains("xinwechat")
             let name = isWeChat ? LSync("微信 (WeChat · 残留容器)", "WeChat (Orphan Container)") : c.identifier
-            orphanCandidates.append((c.identifier.lowercased(), name, .sandboxContainer, c.path, false))
+            addCandidate(
+                key: c.identifier.lowercased(),
+                displayName: name,
+                item: OrphanItem(kind: .sandboxContainer, path: c.path, isSafeCache: false)
+            )
         }
 
         for e in appSupportEntries where !claimedPaths.contains(e.path) {
             if isSystemOrIgnored(e.name) { continue }
-            orphanCandidates.append((e.name.lowercased(), e.name, .applicationSupport, e.path, false))
+            addCandidate(
+                key: e.name.lowercased(),
+                displayName: e.name,
+                item: OrphanItem(kind: .applicationSupport, path: e.path, isSafeCache: false)
+            )
         }
 
         for e in cacheEntries where !claimedPaths.contains(e.path) {
             if isSystemOrIgnored(e.name) { continue }
-            orphanCandidates.append((e.name.lowercased(), e.name, .cache, e.path, true))
+            addCandidate(
+                key: e.name.lowercased(),
+                displayName: e.name,
+                item: OrphanItem(kind: .cache, path: e.path, isSafeCache: true)
+            )
         }
 
+        let groups = grouped.map { OrphanGroup(key: $0.key, displayName: $0.value.displayName, items: $0.value.items) }
+
         return await withTaskGroup(of: AppStorageRecord?.self) { group in
-            for cand in orphanCandidates {
+            for grp in groups {
                 group.addTask {
-                    let size = ScannerEngine.measurePath(cand.path).sizeBytes
-                    // 仅展示 >= 20 MB 的显著孤儿残留（微信例外：只要 > 1 MB 就展示）
-                    let isWeChat = cand.key.contains("xinwechat") || cand.key.contains("wechat")
+                    let isWeChat = grp.key.contains("xinwechat") || grp.key.contains("wechat")
                     let threshold: Int64 = isWeChat ? 1_000_000 : 20_000_000
-                    guard size >= threshold else { return nil }
 
-                    var comps: [AppDataComponent] = [
-                        AppDataComponent(
-                            kind: cand.kind,
-                            label: LSync("孤儿残留：\(cand.kind.localizedTitle)", "Orphan Leftover: \(cand.kind.localizedTitle)"),
-                            path: cand.path,
-                            sizeBytes: size,
-                            isSafeCache: cand.isSafeCache,
-                            trashContentsOnly: false,
-                            isArchivableMedia: false
+                    var comps: [AppDataComponent] = []
+                    var measuredTopPaths: [String] = []
+                    var topTotal: Int64 = 0
+
+                    for item in grp.items {
+                        let size = ScannerEngine.measurePath(item.path).sizeBytes
+                        guard size >= 500_000 else { continue }
+                        topTotal += size
+                        measuredTopPaths.append(item.path)
+
+                        comps.append(
+                            AppDataComponent(
+                                kind: item.kind,
+                                label: LSync("孤儿残留：\(item.kind.localizedTitle)", "Orphan Leftover: \(item.kind.localizedTitle)"),
+                                path: item.path,
+                                sizeBytes: size,
+                                isSafeCache: item.isSafeCache,
+                                trashContentsOnly: false,
+                                isArchivableMedia: false
+                            )
                         )
-                    ]
 
-                    if isWeChat && cand.kind == .sandboxContainer {
-                        comps.append(contentsOf: Self.inspectWeChatContainer(containerPath: cand.path))
-                    } else if cand.kind == .applicationSupport {
-                        comps.append(contentsOf: Self.inspectElectronSubCaches(appSupportPath: cand.path))
+                        if isWeChat && item.kind == .sandboxContainer {
+                            comps.append(contentsOf: Self.inspectWeChatContainer(containerPath: item.path))
+                        } else if item.kind == .applicationSupport {
+                            comps.append(contentsOf: Self.inspectElectronSubCaches(appSupportPath: item.path))
+                        }
                     }
 
+                    guard topTotal >= threshold, !comps.isEmpty else { return nil }
+
+                    let profile = AppProfileResolver.resolveOrphan(
+                        key: grp.key,
+                        displayName: grp.displayName,
+                        paths: measuredTopPaths
+                    )
+
                     return AppStorageRecord(
-                        id: "orphan-\(cand.path)",
-                        name: cand.displayName,
-                        bundleIdentifier: cand.key,
+                        id: "orphan-\(grp.key)",
+                        name: grp.displayName,
+                        bundleIdentifier: grp.key,
                         appBundlePath: nil,
                         isRunning: false,
                         isWeChat: isWeChat,
-                        components: comps
+                        components: comps,
+                        profile: profile
                     )
                 }
             }
